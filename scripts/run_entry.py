@@ -22,7 +22,8 @@ def main():
     from GraphAttacker import GraphAttacker
 
     plan=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
-    torch.set_num_threads(8)
+    replication = plan['attack_backend'] == 'replication'
+    torch.set_num_threads(2 if replication else 8)
     if plan['device']!='cpu' and not torch.cuda.is_available():
         raise RuntimeError('Requested CUDA device is unavailable; use --device cpu explicitly')
     if plan['dataset']=='ogbn-arxiv':
@@ -39,7 +40,7 @@ def main():
         folder=Path('groups')/plan['dataset']; folder.mkdir(parents=True)
         torch.save(group,folder/f'{plan["dataset"]}_{plan["method"].lower()}.pt')
     epochs=[]; attack_values=[]; started=time.time()
-    adaptive = plan['attack_backend'] == 'adaptive'
+    paired = plan['attack_backend'] in ('adaptive', 'replication')
     release = {}
     original_add=logger_module.Logger.add_result
     def log_epoch(self,run,result):
@@ -71,19 +72,19 @@ def main():
 
     original_init=GraphAttacker.__init__
     def init_attacker(self,*args,**kwargs):
-        assert not args and kwargs['args'].attack_pair_samples == (200_000 if adaptive else 0)
+        assert not args and kwargs['args'].attack_pair_samples == (200_000 if paired else 0)
         print(f'Evaluation backend: {plan["attack_backend"]}',flush=True)
         if plan['attack_backend']=='dense_exact':
             graph=kwargs['graph']
             edge,_=remove_self_loops(graph['edge_index'])
             kwargs['A_vec']=to_dense_adj(edge,max_num_nodes=graph['num_nodes']).reshape(-1).to(kwargs['device_auc'])
-        elif not adaptive:
+        elif not paired:
             kwargs['A_vec']=torch.empty(0)
         original_init(self,**kwargs)
     GraphAttacker.__init__=init_attacker
     dense_embedding_auc = GraphAttacker.embedding_auc
     def tracked_embedding_auc(self):
-        if adaptive:
+        if paired:
             # All held-out scores use the very same draw from the selected checkpoint.
             release.update(embeddings=self.H_A, edge_index=self.A.cpu(), split=self.split_idx,
                            group=group if plan['group_file'] else None)
@@ -103,13 +104,16 @@ def main():
     selected=max(epochs,key=lambda row:row['valid_acc'])
     raw=attack_values[0]
     result={key:plan[key] for key in ('dataset','backbone','method','sigma','seed','smoke','epochs','attack_backend',
-                                      'protocol_sha256')}
+                                      'protocol_sha256','normalization','variant')}
     if plan['group_file']:
         result['group_sha256'] = plan['group_sha256']
     if plan.get('alpha') is not None:
         result['alpha'] = plan['alpha']
-    if adaptive:
-        from diagnostics.adaptive import evaluate
+    if paired:
+        if replication:
+            from diagnostics.replication import evaluate
+        else:
+            from diagnostics.adaptive import evaluate
         result.update(evaluate(**release))
     else:
         result.update(raw_auc=raw, auc_sep=max(raw, 1-raw))
@@ -119,7 +123,7 @@ def main():
                   split_sha256=hashlib.sha256(Path('actual_split.npz').read_bytes()).hexdigest(),
                   torch_version=torch.__version__,numpy_version=np.__version__,
                   device=str(torch.cuda.get_device_name(0)) if plan['device']!='cpu' else 'cpu')
-    output = Path('adaptive.json' if adaptive else 'result.json')
+    output = Path(plan['attack_backend'] + '.json' if paired else 'result.json')
     output.write_text(json.dumps(result, indent=2, allow_nan=False)+'\n', encoding='utf-8')
 
 

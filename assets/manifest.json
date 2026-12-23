@@ -5,24 +5,76 @@
       "sha256": "711744173d749e7c8c587c3c7cf38feda149de183e5609c37b3cc651b8adb60c"
     },
     {
+      "path": "assets/groups/amazon-computer_conservative.npy",
+      "sha256": "4ce21ac8f8d87f822bb36a4b2a5859a5e22dc919a6a7b3c123d36567a681cd1c"
+    },
+    {
+      "path": "assets/groups/amazon-computer_random.npy",
+      "sha256": "b9be786f848b1b969ec14908f50d23b4a5680f655ef7ff4b8289cb7fa1435dcc"
+    },
+    {
       "path": "assets/groups/amazon-photo.npy",
       "sha256": "f3e1bf387fded12ad276c8952706885dda4762e66939e4ab21a071f3948d5c7b"
+    },
+    {
+      "path": "assets/groups/amazon-photo_conservative.npy",
+      "sha256": "cd6a95bc2e3f9c254f8c393a2bf96a89031b28610e759127ac455099eaf249a0"
+    },
+    {
+      "path": "assets/groups/amazon-photo_random.npy",
+      "sha256": "3192a8f9e2aaa47435de63a5c89e5fcd89f12de32f74e6c56efc3940ea073985"
     },
     {
       "path": "assets/groups/citeseer.npy",
       "sha256": "aced0a0eeb4a291de3e23912629137e0bb32767f73045be2260e6e2d0e22c91b"
     },
     {
+      "path": "assets/groups/citeseer_conservative.npy",
+      "sha256": "9d4c77330416979f6207b6cc9d7cea018085160c4a7bcc1c8ec051cd8a93fb0c"
+    },
+    {
+      "path": "assets/groups/citeseer_random.npy",
+      "sha256": "e968793d69562b293607dad80d1e811f40663505e4d1900229471a0b462df7b4"
+    },
+    {
       "path": "assets/groups/coauthor-cs.npy",
       "sha256": "22a9e163400a017969831b16ac86b1e1d41528d890e80812e8390789a32b5725"
+    },
+    {
+      "path": "assets/groups/coauthor-cs_conservative.npy",
+      "sha256": "a7bf37228e05bb7f966a5539f27619929f89094267b94d5447f31e6432989601"
+    },
+    {
+      "path": "assets/groups/coauthor-cs_random.npy",
+      "sha256": "4ab222261662607cca2736cb5e74b40bf47d1c0e81bc58bf8189c9e03a35ef59"
     },
     {
       "path": "assets/groups/coauthor-physics.npy",
       "sha256": "0d2685ad0fba720f94b58c57473d03b4843a055071f0570edbe0e435e3b78999"
     },
     {
+      "path": "assets/groups/coauthor-physics_conservative.npy",
+      "sha256": "f3b9705e3e038189bcde13474cab69890404a74d11e64c0d4f5f775b5d22eff3"
+    },
+    {
+      "path": "assets/groups/coauthor-physics_random.npy",
+      "sha256": "478f0b341ad2c10855b9d5ad4ac50dc1c89209a43c0194a8444c81a318e482bc"
+    },
+    {
       "path": "assets/groups/cora.npy",
       "sha256": "340e403ae2ff30376f223d3be7ab831341fdf3a897a797996f75f6e73a1c2235"
+    },
+    {
+      "path": "assets/groups/cora_conservative.npy",
+      "sha256": "311e871dcdd1468f59586ee30cc4fc27197631f461889b3e30dcd33c7b5848fb"
+    },
+    {
+      "path": "assets/groups/cora_random.npy",
+      "sha256": "ba57cf6a96a16bf898003c13a72e4c26e746feb730a5bb5c6b4aa1d554e26aba"
+    },
+    {
+      "path": "assets/groups/ogbn-arxiv.npy",
+      "sha256": "6658168f5134808d62d6b89969172a58ea9e48bf56396bbd1ffdd0646bcbc9e0"
     },
     {
       "path": "assets/groups/ogbn-arxiv_initial.npy",
@@ -33,8 +85,24 @@
       "sha256": "2bc45a5137800b8adf15b4c3323eba6da58b847bda894e7dec07e114a3c7b1b6"
     },
     {
+      "path": "assets/groups/pubmed_conservative.npy",
+      "sha256": "09f706c90c88652d4a1004c74e2722fbe64057f0c5ed6d09b28ca0a5d6634d9b"
+    },
+    {
+      "path": "assets/groups/pubmed_random.npy",
+      "sha256": "d3db8dd14b25321233212d1ca9cd51d7dd8d6a5bcd94b39ed34ba72952bc07b3"
+    },
+    {
       "path": "assets/groups/wikics.npy",
       "sha256": "00c88ca85ebefebabcc494c632da11c208e52a60abdb04ae13eab62446f53751"
+    },
+    {
+      "path": "assets/groups/wikics_conservative.npy",
+      "sha256": "88634e3e30173bde26779062a5e4090faada6c55737c5d9fb654f6f3e08f1c0b"
+    },
+    {
+      "path": "assets/groups/wikics_random.npy",
+      "sha256": "f81b27d672b48dd0e2924022c776d751ee46033318e429c5f78f56407a244ce1"
     },
     {
       "path": "assets/splits/amazon-computer_split.npz",
@@ -53,20 +121,48 @@
       "sha256": "2034eb90f5ff80eee0e371cc05b20690a16786fb085924b9166c83361fbbcb39"
     },
     {
-      "path": "configs/main_table.json",
-      "sha256": "33ba8ae20f1ba8902eda0c4aece4b9c0ee8f913514cfb43f546a2cb2826047b5"
-    },
-    {
       "path": "configs/chroma.json",
       "sha256": "d32540f0c0a1ed6f0701f7ee18f6c86ce8dcdd15d9f493cda8bf27942692cdb3"
     },
     {
+      "path": "configs/main_table.json",
+      "sha256": "8969c5208634344ef32aa8a8e3dfbea379b2f74f5a94e95ca1e2cac0d803a4ae"
+    },
+    {
+      "path": "configs/original_main_table.json",
+      "sha256": "33ba8ae20f1ba8902eda0c4aece4b9c0ee8f913514cfb43f546a2cb2826047b5"
+    },
+    {
+      "path": "results/adaptive_per_seed.csv",
+      "sha256": "4768283dbcb0cbd174f2157be170afeaf2e17e30fb6917e396e7a487ad28324b"
+    },
+    {
       "path": "results/controls_per_seed.csv",
-      "sha256": "71c0a095ba716181cf46db4ad5891d319a86a4a6b02bc97e04dd77f4d8f343dc"
+      "sha256": "eb2ae75f6fc6e8c04219bc5c1695b14563ded9a00e42105b7b43de93ef057d37"
     },
     {
       "path": "results/main_table_per_seed.csv",
+      "sha256": "fe84a1cd0fd3ca8033346e97d27200fc51f1f67eba50b7ce2ce9368e6525b1b9"
+    },
+    {
+      "path": "results/no_merge_per_seed.csv",
+      "sha256": "4a5c125bb7053e049d2bfc313a6346e13b9b89781ad35f57099a2e0e210d2fa8"
+    },
+    {
+      "path": "results/original_controls_per_seed.csv",
+      "sha256": "71c0a095ba716181cf46db4ad5891d319a86a4a6b02bc97e04dd77f4d8f343dc"
+    },
+    {
+      "path": "results/original_main_table_per_seed.csv",
       "sha256": "9e6ea6adf78ce0fcc1ece0a9c897a1f0156ff7a9af250651c8560ad3d58ac35f"
+    },
+    {
+      "path": "results/original_no_merge_per_seed.csv",
+      "sha256": "27a50a41631795de6156adc6daec59a6d20f44172d9339eafc988d86c6b37975"
+    },
+    {
+      "path": "results/replication_per_seed.csv",
+      "sha256": "68311571828be3b41d5741fefa12ba16172f20485919f5c2aaa9959845807485"
     }
   ]
 }

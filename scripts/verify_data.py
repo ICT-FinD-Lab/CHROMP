@@ -4,8 +4,11 @@ import hashlib
 import json
 from collections import defaultdict
 from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.paper_results import check_shared, paired_tables
 
 
 def main():
@@ -16,7 +19,9 @@ def main():
             raise ValueError(f'Checksum mismatch: {record["path"]}')
 
     counts = {}
-    for name, expected in [('main_table_per_seed.csv', 1170), ('controls_per_seed.csv', 640)]:
+    measurements = [('main_table_per_seed.csv', 1170), ('controls_per_seed.csv', 640),
+                    ('no_merge_per_seed.csv', 40)]
+    for name, expected in measurements + [('original_' + name, n) for name, n in measurements]:
         with (ROOT / 'results' / name).open(encoding='utf-8', newline='') as handle:
             rows = list(csv.DictReader(handle))
         if len(rows) != expected:
@@ -34,7 +39,13 @@ def main():
         if any(seeds != set(range(5)) for seeds in cells.values()):
             raise ValueError(f'Incomplete reference cell in {name}')
         counts[name] = {'runs': len(rows), 'cells': len(cells)}
-    print(json.dumps({'verified_files': len(manifest['files']), 'reference_results': counts}, indent=2))
+    shared = check_shared()
+    for study in ('adaptive', 'replication'):
+        means = paired_tables(study)['means_pct']['all']
+        counts[study + '_per_seed.csv'] = {'runs': sum(v['n'] for v in means.values()),
+                                           'matched_blocks': 80}
+    print(json.dumps({'verified_files': len(manifest['files']), 'reference_results': counts,
+                      'shared_rows': shared}, indent=2))
 
 
 if __name__ == '__main__':
