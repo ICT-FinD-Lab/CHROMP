@@ -5,7 +5,7 @@ All paths below are relative to the repository root directory.
 | Component | Implementation |
 | --- | --- |
 | Experiment entry point | `main.py` |
-| Dataset/backbone settings | `configs/main_table.json` |
+| Dataset/backbone settings | `configs/main_table.json`, `configs/original_main_table.json` |
 | CHROMP grouping parameters | `configs/chroma.json` |
 | GNN and noise injection | `model.py` |
 | Data loading and splits | `dataset.py`, `data_utils.py` |
@@ -17,7 +17,8 @@ All paths below are relative to the repository root directory.
 | Exact blockwise AUC | `exact_auc.py` |
 | Run logging and evaluation dispatch | `scripts/run_entry.py` |
 | Validation pairs, embedding diagnostics, and checkpoint export | `diagnostics/` |
-| Result aggregation | `summarize.py`, `scripts/summarize_adaptive.py` |
+| Independent Table S-V evaluation | `diagnostics/replication.py` |
+| Result aggregation | `summarize.py`, `scripts/summarize_adaptive.py`, `scripts/paper_results.py` |
 
 Start experiments with `python main.py` from the repository root. It loads the configuration,
 prepares the partition path and output directory, and dispatches the training
@@ -33,6 +34,7 @@ actual_split.npz     Training, validation, and test indices
 models/              Selected checkpoint
 result.json          All-pairs metrics and selected epoch (main comparison)
 adaptive.json        Validation-oriented scores and pair counts (adaptive runs)
+replication.json     Table S-V scores, pair digests and 20 sign trials (replication runs)
 exit.json            Process exit status
 ```
 

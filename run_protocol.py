@@ -41,6 +41,11 @@ def protocol_digest(launch):
 
     settings = {key: launch[key] for key in ('dataset', 'backbone', 'method', 'smoke',
                                               'epochs', 'profile', 'attack_backend')}
+    # Earlier launches have no naming fields; their protocol IDs remain valid.
+    if 'normalization' in launch:
+        settings.update(normalization=launch['normalization'], variant=launch['variant'])
+        if launch['normalization'] == 'uniform' and (not launch['profile']['ln'] or launch['profile']['bn']):
+            raise ValueError('Uniform runs require layer normalization without batch normalization.')
     settings.update(version=1, sigma=float(launch['sigma']), training_args=training_args,
                     device_type='cpu' if launch['device'] == 'cpu' else 'cuda',
                     fixed_split_sha256=launch.get('fixed_split_sha256'),

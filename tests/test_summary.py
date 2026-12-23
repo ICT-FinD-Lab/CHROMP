@@ -176,7 +176,7 @@ class SummaryChecks(unittest.TestCase):
             self.assertTrue(all(row['complete_five_seed'] == 'True' for row in rows))
             self.assertEqual({row['method'] for row in rows}, {'CLEAN', 'GRASP', 'CHROMA', 'USP'})
             pubmed_gcn_05 = next(r for r in rows if (r['dataset'], r['backbone'], r['method'], float(r['sigma'])) == ('pubmed', 'gcn', 'CHROMA', 0.5))
-            self.assertAlmostEqual(float(pubmed_gcn_05['auc_sep_std_pct']), 2.3424, places=3)
+            self.assertAlmostEqual(float(pubmed_gcn_05['auc_sep_std_pct']), 3.57023, places=3)
             output.unlink()
             source.write_bytes(contents + b'\n')
             result = subprocess.run(cmd, capture_output=True, text=True)

@@ -38,14 +38,14 @@ def run_settings(row, launch_path):
         launch = json.loads(launch_path.read_text(encoding='utf-8'))
         computed = protocol_digest(launch)
         for key in ('dataset', 'backbone', 'method', 'sigma', 'seed', 'smoke',
-                    'epochs', 'attack_backend', 'group_sha256', 'alpha'):
+                    'epochs', 'attack_backend', 'group_sha256', 'alpha', 'variant', 'normalization'):
             if key in row and row[key] != launch.get(key):
                 raise ValueError(f'{key} differs between result and {launch_path}')
         if any(stored != computed for stored in (digest, launch.get('protocol_sha256'))
                if stored is not None):
             raise ValueError(f'Protocol ID disagrees with {launch_path}')
         digest = computed
-        for key in ('epochs', 'attack_backend', 'group_sha256', 'alpha'):
+        for key in ('epochs', 'attack_backend', 'group_sha256', 'alpha', 'variant', 'normalization'):
             if key in launch:
                 row[key] = launch[key]
     if digest:
@@ -66,6 +66,7 @@ def main():
     a=p.parse_args()
     groups=defaultdict(list); seen=set()
     protocols = {}
+    profiles = set()
     for row, launch in input_records(a.input):
         if row.get('protocol_sha256') and 'smoke' not in row:
             p.error('Records exported with protocol_sha256 must retain the smoke flag.')
@@ -81,8 +82,18 @@ def main():
             settings = run_settings(row, launch)
         except ValueError as error:
             p.error(f'{key}, seed {seed}: {error}')
+        if 'normalization' in row:
+            profiles.add(row['normalization'])
+            if len(profiles) > 1:
+                p.error('Keep uniform and original runs in separate input directories.')
+        if row.get('attack_backend') == 'replication' or row.get('study') in ('adaptive', 'replication'):
+            p.error('Use scripts/paper_results.py for the separate paired studies.')
         if row.get('attack_backend') == 'adaptive':
             p.error('Use scripts/summarize_adaptive.py for adaptive evaluations.')
+        if row.get('variant', 'selected') != 'selected':
+            variant = {'conservative': 'CHROMA-default', 'random': 'Matched-random',
+                       'initial': 'CHROMP-initial'}[row['variant']]
+            key = (*key[:2], variant, key[3])
         if method == 'CHROMA' and row.get('alpha') not in (None, ''):
             alpha = float(row['alpha'])
             if not 0 < alpha <= 1:

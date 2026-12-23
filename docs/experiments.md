@@ -1,7 +1,9 @@
 # Experiment settings
 
 The main comparison evaluates USP, GRASP, and CHROMP with GCN and GAT.
-All methods use the dataset/backbone configuration in `configs/main_table.json`.
+The main table, grouping controls and first-merge comparison use
+`configs/main_table.json`. The earlier settings are stored separately in
+`configs/original_main_table.json`.
 Run the commands below from the repository root directory.
 
 ## Data and training
@@ -18,8 +20,13 @@ Run the commands below from the repository root directory.
 | ogbn-arxiv | 5,000 | Per-seed random 60/20/20 |
 
 We normalize Amazon and Coauthor features and use the original Planetoid
-features. Residual connections and model normalization are configured
-separately for each dataset and backbone.
+features. The four bundled Amazon and Coauthor splits are approximately
+60/20/20. The random-split proportions in the profiles have no effect on
+these files. The main profile applies per-node layer normalization after any
+residual addition and before ReLU and dropout at every layer, including the
+last. Both GCN and GAT keep the original residual settings. Use
+`--profile original` for the earlier layer, batch or no-normalization choice
+for each dataset and backbone.
 
 The first checkpoint attaining the highest validation accuracy is selected.
 Classification accuracy is measured on the corresponding test split. Each run
@@ -55,9 +62,9 @@ group-size cap is `min(0.95, max(tau_M, initial_max_group_ratio + 0.02))`.
 CHROMP builds the partition from the graph topology once and reuses it
 across backbones, training seeds, and noise levels.
 
-The eight smaller datasets' final partitions are included. For ogbn-arxiv,
-`prepare_groups.py` starts from the included initial partition and completes
-merging and selection. `--rebuild-coloring` recomputes its initial coloring.
+All nine final partitions are included. For ogbn-arxiv, `prepare_groups.py`
+starts from the included initial partition and completes merging and selection.
+`--rebuild-coloring` recomputes its initial coloring.
 To reconstruct a partition without replacing a supplied file:
 
 ```bash
@@ -87,6 +94,30 @@ Keep `protocol_sha256`, `smoke` and `alpha` when exporting runs to CSV for aggre
 
 Reference control measurements are in `results/controls_per_seed.csv`.
 
+## Grouping controls
+
+The launcher selects the frozen conservative or size-matched random partition
+with `--variant conservative` or `--variant random`. On ogbn-arxiv, compare
+`--variant initial` (33 groups) to the selected partition (32 groups) for
+the same backbone, noise level and seed. The merged measurements are the
+CHROMP rows of the corresponding main table.
+
+```bash
+python scripts/make_main_grid.py --output runs/uniform.csv
+python scripts/make_main_grid.py --controls --output runs/controls.csv
+python scripts/make_main_grid.py --initial --output runs/initial.csv
+python scripts/make_main_grid.py --profile original --output runs/original.csv
+python scripts/make_main_grid.py --profile original --controls --output runs/original_controls.csv
+python scripts/make_main_grid.py --profile original --initial --output runs/original_initial.csv
+```
+
+Each CSV lists commands and starts no jobs. A full profile lists 1,170 main
+runs, 640 grouping controls and 40 pre-merge runs. The grids describe the
+complete comparisons. See the [reference data](../results/README.md) for
+observations shared by both profiles. To keep new run trees separate, append
+`--output runs/uniform` or `--output runs/original` to each training command.
+The summary tool rejects mixed profiles.
+
 ## Partition runtime and stability
 
 For Table VI, compute the coloring once, time three runs from that coloring,
@@ -108,6 +139,9 @@ For ogbn-arxiv, the supplied initial partition has already been split.
 Its timer measures merging and selection.
 
 ## Adaptive evaluations
+
+Both paired studies use the original normalization settings, the same frozen
+group assignments and sigma 1. Each study selects its own checkpoints.
 
 At a fixed noise variance, `--alpha` sets the fraction shared by nodes in a
 group. The remaining variance comes from independent noise. Full sharing
@@ -131,3 +165,44 @@ balanced validation pairs, then reports AUC on up to 100,000 balanced test
 pairs. Both endpoints belong to the corresponding node split. For CHROMP,
 `known_groups` also reports correlation after subtracting group means when
 the evaluator has the partition. The per-run scores are in `adaptive.json`.
+
+### Independent replication for Table S-V
+
+This study trains USP, GRASP and CHROMP with shared variance fractions
+1, 0.75 and 0.50. Every dataset/backbone/seed block contains all five
+methods. Keep the same device for every method in a block. One command
+for the equal mixture and one for listing all 400 runs are shown below.
+
+```bash
+python main.py --dataset cora --backbone gcn --method CHROMP --alpha 0.5 --sigma 1 --seed 0 --device 0 --replication
+python scripts/make_main_grid.py --replication --output runs/replication_grid.csv
+```
+
+In each run, `replication.json` stores evaluation results on a single
+release. The evaluator runs on CPU. As in Table VII, pair seeds are 260821
+and 260822 for validation and test, respectively. Pair-MLP uses seed 260821
+and is trained only on validation pairs. Scores are signed. Validation fixes
+their direction even if test AUC falls below 0.5.
+
+Whitening floors covariance eigenvalues at 0.00001 times the largest
+eigenvalue. We also rotate the whitened components back (ZCA), use cosine
+instead of correlation, and evaluate 20 coordinate sign draws with seed
+20261217. For group centering we compare an estimate from the release,
+an estimate supplied only the true number of groups, and the true partition.
+The first estimate sets the count to one plus the rank with the largest
+adjacent eigenvalue ratio among the first min(127, d // 2) ranks. Both
+estimates use k-means++ with ten starts and random state 17.
+
+For the saved reference results, run the first command below. Run the
+second only after completing all 400 jobs in your own run directory.
+
+```bash
+python scripts/paper_results.py --study replication
+python scripts/paper_results.py --study replication --runs runs --output results/my_replication.json
+```
+
+The second command checks protocol IDs, matching split and pair hashes, and
+all 80 complete blocks. It skips smoke runs and reads only `replication.json`.
+Hardware, sparse reductions and eigensolver sign choices can affect a new
+training run. The stored per-seed data reproduce the reported comparisons
+without requiring bitwise-identical retraining.

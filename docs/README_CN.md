@@ -50,6 +50,24 @@ python main.py --dataset cora --method CHROMP --device cpu --smoke
 
 ## 复现实验
 
+### 直接复算论文结果
+
+以下命令只读取仓库内的文件，使用 Python 3.11 及以上版本即可，不需要下载图数据或启动训练。
+
+```bash
+python scripts/verify_data.py
+python scripts/paper_results.py --output results/my_comparisons.json
+```
+
+| 复算范围 | 单独选择时的参数 | 核对数字 |
+| --- | --- | --- |
+| 正文表 III、表 IV 和图 4 | `--study uniform` | 相对 GRASP，八图攻击可分性平均下降 8.53 个百分点，ogbn-arxiv 下降 12.28 个百分点 |
+| 补充材料原配置及图 S3 | `--study original` | 对应降幅为 8.02、11.29 个百分点 |
+| 表 VII 和表 S-IV | `--study adaptive` | 320 次运行，白化后从完全共享改为半共享，攻击 AUC 下降 25.15 个百分点 |
+| 表 S-V | `--study replication` | 另行训练 400 次，含独立噪声对照，对应降幅为 24.61 个百分点 |
+
+差值均在四舍五入前计算。两批自适应攻击各自汇总。主表与原配置共用 390 条记录，两套分组对照共用 240 条。
+
 ### Cora
 
 ```bash
@@ -64,17 +82,18 @@ python main.py --dataset cora --backbone gcn --method CHROMP --sigma 1.0 --seed 
 
 ### ogbn-arxiv
 
-训练前先构建 CHROMP 的节点分组。
+仓库已提供合并前后的分组。第三条命令使用首次合并前的 33 组。
 
 ```bash
-python prepare_groups.py --dataset ogbn-arxiv
 python main.py --dataset ogbn-arxiv --backbone gcn --method GRASP --sigma 1.0 --seed 0 --device 0
 python main.py --dataset ogbn-arxiv --backbone gcn --method CHROMP --sigma 1.0 --seed 0 --device 0
+python main.py --dataset ogbn-arxiv --backbone gcn --method CHROMP --variant initial --sigma 1.0 --seed 0 --device 0
 ```
 
 ### 主表复现
 
-主实验使用种子 0–4，噪声标准差为 0.5、1.0、1.5、2.0。
+主实验默认在每一层做层归一化，仅对最后一层的嵌入加噪声。`--profile original` 可切回各图原有的归一化设置。
+两批自适应攻击自动使用原配置。主实验使用种子 0–4，噪声标准差为 0.5、1.0、1.5、2.0。
 无噪声基线使用 `--method CLEAN --sigma 0`。
 详细设置见[实验说明](experiments.md)。
 
@@ -85,10 +104,10 @@ python scripts/make_main_grid.py --output main_grid.csv
 python summarize.py --input results/main_table_per_seed.csv --output results/reference_summary.csv
 ```
 
-每次训练的日志、模型和指标都保存在 `runs/`。汇总自行完成的实验时，使用
+每次训练的日志、模型和指标默认保存在 `runs/`。新旧配置分别指定不同的输出目录，按配置汇总。默认目录使用
 `--input runs --output results/my_summary.csv`。主实验和对照实验的记录见[参考结果](../results/README.md)。
 
-[分组耗时和稳定性](experiments.md#partition-runtime-and-stability)与[自适应攻击实验](experiments.md#adaptive-evaluations)的运行命令见实验说明。
+用 `python scripts/make_main_grid.py --replication --output runs/replication_grid.csv` 列出表 S-V 的 400 条命令，不会自动启动训练。详见[分组对照](experiments.md#grouping-controls)、[分组耗时和稳定性](experiments.md#partition-runtime-and-stability)与[自适应攻击实验](experiments.md#adaptive-evaluations)。
 
 ## 仓库结构
 

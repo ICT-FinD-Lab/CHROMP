@@ -16,6 +16,36 @@ from diagnostics.selection import validate_group_partition
 
 
 class CustomGroupChecks(unittest.TestCase):
+    def test_replication_uses_separate_scores_on_one_synthetic_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cache = root/'data'/'Planetoid'/'cora'
+            (cache/'processed').mkdir(parents=True)
+            (cache/'raw').mkdir()
+            for name in ('x', 'tx', 'allx', 'y', 'ty', 'ally', 'graph', 'test.index'):
+                (cache/'raw'/f'ind.cora.{name}').touch()
+            nodes = torch.arange(64)
+            edges = torch.cat([torch.stack((nodes, nodes.roll(i))) for i in range(1, 9)], dim=1)
+            graph = Data(x=torch.eye(64), y=nodes % 2, edge_index=edges,
+                         train_mask=nodes < 38, val_mask=(nodes >= 38) & (nodes < 51),
+                         test_mask=nodes >= 51)
+            InMemoryDataset.save([graph], str(cache/'processed'/'data.pt'))
+            np.save(root/'cora.npy', np.array(nodes % 4), allow_pickle=False)
+            command = [sys.executable, str(ROOT/'main.py'), '--device', 'cpu', '--smoke',
+                       '--data-dir', str(root/'data'), '--groups', str(root), '--output', str(root/'runs'),
+                       '--replication', '--alpha', '0.5']
+            run = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr)
+            file, = (root/'runs').glob('*/replication.json')
+            row = json.loads(file.read_text())
+            self.assertTrue(row['smoke'])
+            self.assertEqual(row['normalization'], 'original')
+            self.assertEqual(row['k'], 4)
+            self.assertEqual(len(row['attacks']), 8)
+            self.assertEqual(len(row['sign_trials']), 20)
+            self.assertFalse(file.with_name('adaptive.json').exists())
+            self.assertFalse(file.with_name('result.json').exists())
+
     def test_group_ids_are_checked_before_conversion_or_allocation(self):
         for group in ([-1, 0], [0, 10**12], [[0, 1]], [True, False], [0., 1.], []):
             with self.subTest(group=group), self.assertRaises(ValueError):

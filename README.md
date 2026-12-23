@@ -52,6 +52,26 @@ python main.py --dataset cora --method CHROMP --device cpu --smoke
 
 ## Reproduce the experiments
 
+### Check the paper numbers without training
+
+With Python 3.11+, these commands read only the files in this checkout.
+No graph download or GPU is needed.
+
+```bash
+python scripts/verify_data.py
+python scripts/paper_results.py --output results/my_comparisons.json
+```
+
+| Study | Command | Result to check |
+| --- | --- | --- |
+| Tables III–IV and Fig. 4 | `python scripts/paper_results.py --study uniform` | CHROMP lowers mean AUC_sep by 8.53 pp on eight graphs and 12.28 pp on ogbn-arxiv vs. GRASP |
+| Original settings, Tables S-VII–S-IX and Fig. S3 | `python scripts/paper_results.py --study original` | Corresponding reductions of 8.02 and 11.29 pp |
+| Tables VII and S-IV | `python scripts/paper_results.py --study adaptive` | 320 runs, whitening AUC falls by 25.15 pp from full to half sharing |
+| Table S-V | `python scripts/paper_results.py --study replication` | 400 separate runs including USP, whitening AUC falls by 24.61 pp |
+
+All differences use the underlying observations before rounding. The
+[reference files](results/README.md) give the units, overlaps and comparison groups.
+
 ### Cora
 
 ```bash
@@ -66,16 +86,20 @@ Datasets are downloaded to `data/`; use `--data-dir PATH` to reuse existing data
 
 ### ogbn-arxiv
 
-Construct the CHROMP partition before training:
+The selected and pre-merge partitions are included. Use `--variant initial`
+to run the pre-merge control.
 
 ```bash
-python prepare_groups.py --dataset ogbn-arxiv
 python main.py --dataset ogbn-arxiv --backbone gcn --method GRASP --sigma 1.0 --seed 0 --device 0
 python main.py --dataset ogbn-arxiv --backbone gcn --method CHROMP --sigma 1.0 --seed 0 --device 0
+python main.py --dataset ogbn-arxiv --backbone gcn --method CHROMP --variant initial --sigma 1.0 --seed 0 --device 0
 ```
 
 ### Main table
 
+The default profile applies layer normalization at every GCN or GAT layer.
+Use `--profile original` for the earlier per-backbone settings. The paired
+studies (`--adaptive`, `--replication`) always use the original settings.
 The main comparison uses seeds 0–4 and noise standard deviations 0.5, 1.0, 1.5,
 and 2.0. Use `--method CLEAN --sigma 0` for the zero-noise baseline. See
 [experiment settings](docs/experiments.md) for the data splits and evaluation protocol.
@@ -87,8 +111,9 @@ python scripts/make_main_grid.py --output main_grid.csv
 python summarize.py --input results/main_table_per_seed.csv --output results/reference_summary.csv
 ```
 
-Each training run writes its log, checkpoint, and metrics to `runs/`. To
-summarize your own completed runs, use `--input runs --output results/my_summary.csv`.
+Each training run writes its log, checkpoint, and metrics to `runs/`. Use separate
+`--output` roots for different normalization profiles. To summarize one profile,
+use `python summarize.py --input runs --output results/my_summary.csv`.
 See [reference results](results/README.md) for the main comparison and controls.
 
 To reproduce the [partition study](docs/experiments.md#partition-runtime-and-stability) or
