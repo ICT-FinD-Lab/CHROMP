@@ -6,6 +6,7 @@
 .gitattributes text eol=lf
 .gitignore text eol=lf
 requirements.txt text eol=lf
+third_party/*.txt text eol=lf
 LICENSE text eol=lf
 
 assets/groups/*.npy binary
@@ -21,3 +22,7 @@ results/*_per_seed.csv -text !eol
 configs/original_main_table.json -text !eol whitespace=cr-at-eol
 results/original_controls_per_seed.csv whitespace=cr-at-eol
 results/original_main_table_per_seed.csv whitespace=cr-at-eol
+
+# Reference trials have fixed checksums on every platform.
+results/diagnostics/*.csv text eol=lf
+results/diagnostics/*.csv.gz binary

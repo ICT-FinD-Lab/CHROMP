@@ -11,13 +11,17 @@ sys.path.insert(0, str(ROOT))
 from scripts.paper_results import check_shared, paired_tables
 
 
-def main():
+def verify_checksums():
     manifest = json.loads((ROOT / 'assets/manifest.json').read_text(encoding='utf-8'))
     for record in manifest['files']:
         path = ROOT / record['path']
         if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != record['sha256']:
             raise ValueError(f'Checksum mismatch: {record["path"]}')
+    return len(manifest['files'])
 
+
+def main():
+    verified = verify_checksums()
     counts = {}
     measurements = [('main_table_per_seed.csv', 1170), ('controls_per_seed.csv', 640),
                     ('no_merge_per_seed.csv', 40)]
@@ -44,7 +48,7 @@ def main():
         means = paired_tables(study)['means_pct']['all']
         counts[study + '_per_seed.csv'] = {'runs': sum(v['n'] for v in means.values()),
                                            'matched_blocks': 80}
-    print(json.dumps({'verified_files': len(manifest['files']), 'reference_results': counts,
+    print(json.dumps({'verified_files': verified, 'reference_results': counts,
                       'shared_rows': shared}, indent=2))
 
 

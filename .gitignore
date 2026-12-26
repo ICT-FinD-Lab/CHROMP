@@ -35,6 +35,7 @@ results_csv/
 
 # Generated results and summaries
 results/*/*.csv
+!results/diagnostics/*.csv
 results/my_*.csv
 results/my_*.json
 results/reference_summary.csv

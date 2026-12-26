@@ -2,17 +2,47 @@
 
 *基于图着色与受限合并的图重构防御*
 
-[English](../README.md) · [快速开始](#快速开始) · [实验设置](experiments.md) · [参考结果](../results/README.md)
+[English](../README.md) · [离线复算](#离线复算) · [运行训练](#快速开始) · [实验设置](experiments.md) · [来源与授权](../NOTICE.md)
 
 **CHROMP** 用于防御根据节点嵌入相似度推断图中连边的攻击。
 它先用图着色形成初始分组，使每组的节点彼此不相邻，再在组大小和组内连边的约束下逐步合并分组。
 同一组内的节点共享一个高斯噪声向量。
 
-想先试跑，可以在 [CPU 上用 Cora 跑两轮](#cpu-试跑)。要比较 CHROMP、GRASP 和独立噪声基线，按[复现实验](#复现实验)里的命令运行。
+## 离线复算
+
+在仓库根目录执行下面三行。只需要 Python 3.11 或更高版本，无须安装训练依赖、下载图数据或使用显卡。
+
+```bash
+python scripts/verify_data.py
+python scripts/paper_results.py
+python scripts/diagnostic_results.py --output runs/diagnostics
+```
+
+第一行核对文件校验值，第二行复算两套主表和两批自适应攻击，第三行从现有实验记录生成消融表和绘图数据。输出目录必须是新目录，避免覆盖已有结果。
+
+| 要核对的内容 | 单独运行时的参数 | 复算依据 |
+|---|---|---|
+| 补充表 S-VI、图 S2 | `--study stopping` | 13 种停止规则只在 118 个可行位置上比较。完整曲线另用 278 个位置，包含放开约束后的延长段 |
+| 表 V、补充表 S-III、图 5 和图 6 | `--study development` | 固定嵌入下的分组对照、随机合并、参数敏感性与结构差异 |
+| 图 8、图 9 和补充图 S1 的新增曲线 | `--study gap` | 分开统计分类前加噪、聚合时加噪和替代分类器，分别使用各自的种子 |
+| 图 7 的新增曲线 | `--study tradeoff` | 1,005 条记录对应 201 个五次运行均值，使用未经翻转的攻击 AUC |
+| 表 VI 和补充表 S-XI | `--study timing` | 着色后计时、节点顺序稳定性、包含着色的完整计时 |
+| 图 4 和补充图 S3 | `--study merge` | 同一种子下合并前后的差值及其样本标准差 |
+
+例如，`python scripts/diagnostic_results.py --study stopping` 会直接显示停止策略表。绘图只需在单独的环境里安装 Matplotlib，不用安装训练库。
+
+```bash
+python -m pip install "matplotlib>=3.7"
+python scripts/diagnostic_results.py --plots --output runs/figures
+```
+
+[图表与数据索引](../results/diagnostics/README.md)列出了文件、单位和统计方式。图 7 和补充图 S1 仅提供这次新增的测量结果，未重新发布会议版的历史对照曲线。复算使用归档记录，不会重新训练模型。
 
 ## 快速开始
 
 ### 安装依赖
+
+以下配置用于复现论文训练环境和运行完整测试。部分旧版依赖已有安全告警。安装前请核对版本，使用隔离环境，只加载来源可信的数据和模型。只核对数字或画图时，使用上面的[离线复算](#离线复算)命令即可。
 
 使用 Python 3.11。克隆后在仓库根目录执行以下命令。
 
@@ -52,10 +82,9 @@ python main.py --dataset cora --method CHROMP --device cpu --smoke
 
 ### 直接复算论文结果
 
-以下命令只读取仓库内的文件，使用 Python 3.11 及以上版本即可，不需要下载图数据或启动训练。
+如果要保存完整精度的主表及配对实验结果，请指定尚未使用的输出文件名。
 
 ```bash
-python scripts/verify_data.py
 python scripts/paper_results.py --output results/my_comparisons.json
 ```
 
@@ -131,4 +160,4 @@ CHROMP 基于 [GRASP（Guo 等，KDD 2025）](https://doi.org/10.1145/3711896.37
 及其[原始实现](https://github.com/ZhiyuZone/GRASP)。本项目使用
 [PyTorch](https://pytorch.org/)、[PyTorch Geometric](https://pyg.org/)、
 [OGB](https://ogb.stanford.edu/) 和 [NetworkX](https://networkx.org/)。
-训练日志模块改编自 [OGB 仓库](https://github.com/snap-stanford/ogb)。
+训练日志和部分数据处理代码改编自 [OGB 仓库](https://github.com/snap-stanford/ogb)。项目目前没有统一的开源许可证，复用前请查阅[来源与授权范围](../NOTICE.md)。

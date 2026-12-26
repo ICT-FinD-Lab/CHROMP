@@ -118,6 +118,18 @@ observations shared by both profiles. To keep new run trees separate, append
 `--output runs/uniform` or `--output runs/original` to each training command.
 The summary tool rejects mixed profiles.
 
+## Diagnostic measurements
+
+The [diagnostic guide](../results/diagnostics/README.md) links the archived
+measurements to the relevant tables and figures. These commands recompute the
+reported statistics without rebuilding partitions or fitting new encoders.
+
+```bash
+python scripts/diagnostic_results.py --study stopping --output runs/stopping
+python scripts/diagnostic_results.py --study development --output runs/development
+python scripts/diagnostic_results.py --study gap --output runs/gap
+```
+
 ## Partition runtime and stability
 
 For Table VI, compute the coloring once, time three runs from that coloring,
