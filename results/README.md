@@ -51,7 +51,7 @@ python summarize.py --input results/original_no_merge_per_seed.csv --output resu
 ```
 
 The summary uses `max(raw_auc, 1 - raw_auc)` for each seed before averaging.
-`CHROMA` and the earlier `TGRASP` label refer to CHROMP. The suffix
+All CHROMP records use the same method name. The suffix
 `-default` denotes the conservative partition. `Matched-random` and
 `CHROMP-initial` identify the other controls. The development graphs are
 Cora, CiteSeer and Computer. The held-out group is PubMed, Photo, CS,

@@ -89,7 +89,7 @@ def main():
     from coloring.metrics import assert_proper_coloring
 
     torch.set_num_threads(threads)
-    cfg = json.loads((ROOT / 'configs/chroma.json').read_text(encoding='utf-8'))
+    cfg = json.loads((ROOT / 'configs/chromp.json').read_text(encoding='utf-8'))
     started = time.perf_counter()
     graph = load_dataset(a.data_dir.resolve().as_posix() + '/', a.dataset).graph
     edge, n = graph['edge_index'], int(graph['num_nodes'])

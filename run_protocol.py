@@ -3,15 +3,16 @@ import hashlib
 import json
 import re
 
+# Input compatibility only. New runs and exports use the paper name.
+HISTORICAL_METHODS = ('TGRASP', 'CHROMA')
+
 
 def canonical_method(name):
-    """Use the canonical repository method IDs for paper ('CHROMP') and legacy ('TGRASP') inputs."""
-    return {
-        'CHROMP': 'CHROMA',
-        'CHROMP-default': 'CHROMA-default',
-        'TGRASP': 'CHROMA',
-        'TGRASP-default': 'CHROMA-default',
-    }.get(name, name)
+    """Normalize historical input names before grouping or launching runs."""
+    stem, sep, suffix = name.partition('-')
+    if stem in HISTORICAL_METHODS:
+        return 'CHROMP' + sep + suffix
+    return name
 
 
 def check_digest(value):
@@ -51,7 +52,7 @@ def protocol_digest(launch):
                     fixed_split_sha256=launch.get('fixed_split_sha256'),
                     code_sha256={path: digest for path, digest in launch['code_sha256'].items()
                                  if path not in ('summarize.py', 'run_protocol.py')})
-    if canonical_method(launch['method']) == 'CHROMA':
+    if canonical_method(launch['method']) == 'CHROMP':
         if 'alpha' in launch:
             args = launch['training_args']
             expected = float(args[args.index('--correlation_rho') + 1]) if '--correlation_rho' in args else 1.0

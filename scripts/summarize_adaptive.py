@@ -48,8 +48,8 @@ def summarize(records):
     for row in records:
         dataset, point = row['dataset'], (row['backbone'], row['seed'])
         method = canonical_method(row['method'])
-        alpha = row.get('alpha') if method == 'CHROMA' else None
-        if method == 'CHROMA':
+        alpha = row.get('alpha') if method == 'CHROMP' else None
+        if method == 'CHROMP':
             method = 'CHROMP'
             if alpha is None or not 0 < alpha <= 1:
                 raise ValueError('Missing or invalid CHROMP shared variance fraction')

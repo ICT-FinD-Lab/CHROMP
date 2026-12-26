@@ -18,7 +18,7 @@ from diagnostics.adaptive import correlation, evaluate, oriented_auc
 from fast_independent import cached_independent_strategy
 from main import make_plan
 from prepare_groups import permutation_study, construct, recolor
-from run_protocol import protocol_digest
+from run_protocol import HISTORICAL_METHODS, protocol_digest
 from scripts.summarize_adaptive import DEV, EXPECTED, summarize
 
 
@@ -39,7 +39,7 @@ class PartitionChecks(unittest.TestCase):
     def test_permutation_report(self):
         nodes = torch.arange(12)
         edges = torch.stack((nodes, nodes.roll(1)))
-        config = json.loads((ROOT / 'configs/chroma.json').read_text())
+        config = json.loads((ROOT / 'configs/chromp.json').read_text())
         states, knee = construct(edges, 12, recolor(edges, 12), config)
         group = states[knee['selected_index']].group
         report = permutation_study(edges, 12, group, config, 3)
@@ -73,8 +73,10 @@ class PartitionChecks(unittest.TestCase):
 class SharingChecks(unittest.TestCase):
     def test_endpoints_reuse_baselines_and_partial_runs_have_distinct_settings(self):
         self.assertEqual(plan(alpha=0), plan('USP'))
-        self.assertEqual(plan(alpha=1), plan('CHROMA'))
-        self.assertEqual(plan('TGRASP'), plan())
+        self.assertEqual(plan(alpha=1), plan('CHROMP'))
+        self.assertEqual(plan()['method'], 'CHROMP')
+        for old in HISTORICAL_METHODS:
+            self.assertEqual(plan(old), plan())
         partial = [plan(alpha=x) for x in (.5, .75)]
         self.assertNotEqual(partial[0]['work_dir'], partial[1]['work_dir'])
         for entry in partial:

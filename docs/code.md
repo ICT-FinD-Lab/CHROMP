@@ -6,7 +6,7 @@ All paths below are relative to the repository root directory.
 | --- | --- |
 | Experiment entry point | `main.py` |
 | Dataset/backbone settings | `configs/main_table.json`, `configs/original_main_table.json` |
-| CHROMP grouping parameters | `configs/chroma.json` |
+| CHROMP grouping parameters | `configs/chromp.json` |
 | GNN and noise injection | `model.py` |
 | Data loading and splits | `dataset.py`, `data_utils.py` |
 | Training and checkpoints | `train.py`, `logger.py` |

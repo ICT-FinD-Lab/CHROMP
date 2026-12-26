@@ -16,7 +16,7 @@ from summarize import run_settings
 
 RESULTS = ROOT / 'results'
 LARGE = 'ogbn-arxiv'
-CONTROLS = {'conservative': 'CHROMA-default', 'random': 'Matched-random',
+CONTROLS = {'conservative': 'CHROMP-default', 'random': 'Matched-random',
             'initial': 'CHROMP-initial'}
 ATTACKS = ('correlation', 'whitened_correlation', 'pair_mlp')
 EXTRA = ('zca_correlation', 'whitened_cosine')
@@ -81,14 +81,14 @@ def compare(rows, baseline, points):
 
 def comparison_tables(profile):
     groups = all_pairs(profile)
-    selected = groups['CHROMA']
+    selected = groups['CHROMP']
     scopes = {**SCOPES, LARGE: (LARGE,)}
     summary = {}
     for scope, datasets in scopes.items():
         points = sorted(k for k in selected if k[0] in datasets)
         summary[scope] = compare(selected, groups['GRASP'], points)
     small = sorted(k for k in selected if k[0] in SMALL)
-    for label, method in [('conservative', 'CHROMA-default'), ('random', 'Matched-random'), ('USP', 'USP')]:
+    for label, method in [('conservative', 'CHROMP-default'), ('random', 'Matched-random'), ('USP', 'USP')]:
         summary[label] = compare(groups[method], groups['GRASP'], small)
 
     initial = groups['CHROMP-initial']
@@ -138,7 +138,7 @@ def check_shared():
 def arm(row):
     method = canonical_method(row['method'])
     alpha = row.get('alpha')
-    if method == 'CHROMA':
+    if method == 'CHROMP':
         return {1.: 'A100', .75: 'A075', .5: 'A050'}[float(alpha)]
     if alpha not in (None, ''):
         raise ValueError('Only CHROMP uses alpha')

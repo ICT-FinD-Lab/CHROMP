@@ -14,7 +14,7 @@ assets/splits/*.npz binary
 
 # The verifier checks these files byte for byte, including line endings.
 assets/manifest.json -text !eol
-configs/chroma.json -text !eol
+configs/chromp.json -text !eol
 configs/main_table.json -text !eol
 results/*_per_seed.csv -text !eol
 

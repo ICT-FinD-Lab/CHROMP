@@ -42,7 +42,7 @@ with independent draws across groups. Noise is applied to the final-layer
 representation during both training and evaluation. At zero noise, all methods
 use the common `CLEAN` setting.
 
-The CHROMP configuration in `configs/chroma.json` is shared across datasets,
+The CHROMP configuration in `configs/chromp.json` is shared across datasets,
 backbones, seeds, and noise levels:
 
 | Parameter | Value |

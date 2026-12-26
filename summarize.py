@@ -91,10 +91,10 @@ def main():
         if row.get('attack_backend') == 'adaptive':
             p.error('Use scripts/summarize_adaptive.py for adaptive evaluations.')
         if row.get('variant', 'selected') != 'selected':
-            variant = {'conservative': 'CHROMA-default', 'random': 'Matched-random',
+            variant = {'conservative': 'CHROMP-default', 'random': 'Matched-random',
                        'initial': 'CHROMP-initial'}[row['variant']]
             key = (*key[:2], variant, key[3])
-        if method == 'CHROMA' and row.get('alpha') not in (None, ''):
+        if method == 'CHROMP' and row.get('alpha') not in (None, ''):
             alpha = float(row['alpha'])
             if not 0 < alpha <= 1:
                 p.error('Expected a shared variance fraction in (0, 1] for CHROMP.')

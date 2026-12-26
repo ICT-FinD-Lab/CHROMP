@@ -20,7 +20,7 @@ STUDIES = ('stopping', 'development', 'gap', 'tradeoff', 'timing', 'merge')
 def first_merge(profile):
     """The error bars use paired changes; marginal SDs cannot reconstruct them."""
     runs = all_pairs(profile)
-    after, before = runs['CHROMA'], runs['CHROMP-initial']
+    after, before = runs['CHROMP'], runs['CHROMP-initial']
     rows = []
     for model in BACKBONES:
         for sigma in SIGMAS:
