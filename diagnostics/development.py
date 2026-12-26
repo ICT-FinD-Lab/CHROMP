@@ -1,4 +1,5 @@
 """Development graphs: components, parameter sensitivity and structural contrast."""
+from collections import defaultdict
 from statistics import correlation, linear_regression
 
 from .reference import BACKBONES, DEV, SIGMAS, avg, check_grid, group, load
@@ -44,18 +45,20 @@ def structure():
 
 
 def structure_fits(points):
-    """The six plotted cells have distinct contrasts and raw-AUC means."""
+    """Use average ranks for ties when fitting a new structural sweep."""
     def ranks(values):
-        ordered = sorted(values)
-        if len(set(ordered)) != len(ordered):
-            raise ValueError('Tied ranks in the archived structural sweep')
-        return [ordered.index(v) for v in values]
+        positions = defaultdict(list)
+        for i, value in enumerate(sorted(values)):
+            positions[value].append(i)
+        return [sum(positions[v]) / len(positions[v]) for v in values]
 
     fits = []
     for (graph, sigma), cell in group(points, 'dataset', 'sigma').items():
         x = [r['J'] for r in cell]
         y = [r['raw_auc_pct'] for r in cell]
-        row = dict(dataset=graph, sigma=sigma, raw_spearman=correlation(ranks(x), ranks(y)))
+        # A constant score has no defined rank correlation.
+        rho = correlation(ranks(x), ranks(y)) if len(set(y)) > 1 else None
+        row = dict(dataset=graph, sigma=sigma, raw_spearman=rho)
         for field in ('raw_auc_pct', 'auc_sep_pct'):
             slope, intercept = linear_regression(x, [r[field] for r in cell])
             row[field + '_slope'] = slope

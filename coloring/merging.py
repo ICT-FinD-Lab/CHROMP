@@ -40,7 +40,10 @@ def generate_soft_path(
     max_group_ratio_cap: float = 0.60,
     minimum_colors: int = 2,
     audit_top_b: int = 64,
+    random_seed: int | None = None,
 ) -> list[PathState]:
+    """Use ranked feasible merges, or a uniform feasible merge in the random control."""
+    generator = None if random_seed is None else torch.Generator().manual_seed(random_seed)
     if audit_top_b < 1:
         raise ValueError("audit_top_b must be positive")
     evaluator = CachedPartitionEvaluator(edge_index, num_nodes)
@@ -71,7 +74,14 @@ def generate_soft_path(
         if not ranked:
             break
         chosen: tuple[float, int, int, torch.Tensor, dict[str, Any]] | None = None
-        for score, left, right in sorted(ranked, reverse=True)[:audit_top_b]:
+        if generator is None:
+            candidates = sorted(ranked, reverse=True)[:audit_top_b]
+        else:
+            # The first feasible item in a uniform permutation is uniform over all
+            # feasible pairs. The top-B shortcut applies only to ranked search.
+            order = torch.randperm(len(ranked), generator=generator).tolist()
+            candidates = [ranked[i] for i in order]
+        for score, left, right in candidates:
             candidate = _merged_dense(group, left, right)
             metrics = evaluator.evaluate(candidate)
             if (

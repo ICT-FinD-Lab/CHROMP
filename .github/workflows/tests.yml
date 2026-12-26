@@ -23,7 +23,17 @@ jobs:
         run: |
           python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install --only-binary=torch-scatter,torch-sparse -r requirements.txt -f https://data.pyg.org/whl/torch-2.5.1+cpu.html
-      - name: Check experiment inputs and reference tables
-        run: python scripts/verify_data.py
+      - name: Check training inputs without the reference archive
+        run: |
+          python scripts/verify_data.py
+          python -m experiments fixed --smoke
+          python -m experiments fixed --smoke --resume
+          python -m experiments timing --smoke
+          python -m experiments gap --smoke
+          python -m experiments tradeoff --smoke
+      - name: Check the separate, pinned reference archive
+        run: |
+          python scripts/fetch_results.py
+          python scripts/verify_data.py --reference
       - name: Run tests
         run: python -m unittest discover -s tests -v

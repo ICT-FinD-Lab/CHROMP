@@ -57,6 +57,7 @@ def grid(study='main', profile=None, datasets=None):
                             command += f' --alpha {alpha}'
                     if variant != 'selected':
                         command += f' --variant {variant}'
+                    command += f' --output runs/{study if paired else profile}'
                     yield dict(dataset=dataset, backbone=backbone, method=method, sigma=sigma,
                                seed=seed, epochs=profiles[dataset][backbone]['epochs'],
                                profile=profile, study=study, variant=variant, alpha=alpha, command=command)

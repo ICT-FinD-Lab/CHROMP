@@ -134,6 +134,8 @@ def main():
     except ValueError as e: p.error(str(e))
     if a.dry_run:
         print(json.dumps(plan,indent=2)); return
+    if a.output.resolve().is_relative_to((ROOT / 'reference').resolve()):
+        p.error('Keep generated runs outside reference/')
     if plan['group_file'] and not Path(plan['group_file']).is_file():
         p.error(f"Missing partition: {plan['group_file']}. Check --groups and --variant.")
     work=Path(plan['work_dir'])
