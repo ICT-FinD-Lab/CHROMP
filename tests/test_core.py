@@ -19,6 +19,7 @@ from diagnostics.stopping import paths, select
 
 
 class CoreChecks(unittest.TestCase):
+    @unittest.skipUnless((ROOT / 'reference').is_dir(), 'Optional reference archive not installed')
     def test_table_knees_match_the_training_selector(self):
         for graph, path in paths().items():
             states = [SimpleNamespace(step=r['step'], metrics={

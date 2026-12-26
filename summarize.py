@@ -18,9 +18,9 @@ def input_records(path):
 
     # The published CSVs predate protocol IDs. Recognize their contents, even
     # when copied or renamed; a matching filename alone is insufficient.
-    manifest = Path(__file__).resolve().parent / 'assets/manifest.json'
+    manifest = Path(__file__).resolve().parent / 'assets/reference.json'
     entries = json.loads(manifest.read_text(encoding='utf-8'))['files']
-    reference_hashes = {entry['sha256'] for entry in entries if entry['path'].startswith('results/')}
+    reference_hashes = {entry['sha256'] for entry in entries if entry['path'].endswith('_per_seed.csv')}
     with path.open('rb') as source:
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
         source.seek(0)

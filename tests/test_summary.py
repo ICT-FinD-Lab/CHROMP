@@ -162,11 +162,12 @@ class SummaryChecks(unittest.TestCase):
                     self.assertIn(message, result.stderr)
                     self.assertFalse(output.exists())
 
+    @unittest.skipUnless((ROOT / 'reference').is_dir(), 'Optional reference archive not installed')
     def test_reference_csv_is_recognized_by_content(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp)/'renamed.csv'
             output = Path(temp)/'summary.csv'
-            contents = (ROOT/'results/main_table_per_seed.csv').read_bytes()
+            contents = (ROOT/'reference/main_table_per_seed.csv').read_bytes()
             source.write_bytes(contents)
             cmd = [sys.executable, str(ROOT/'summarize.py'), '--input', str(source), '--output', str(output)]
             subprocess.run(cmd, check=True, capture_output=True)
