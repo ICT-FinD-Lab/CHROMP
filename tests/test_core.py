@@ -1,6 +1,7 @@
 """Small CPU checks of result-affecting invariants; no dataset download or training."""
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 import unittest
 import torch
 import torch.nn.functional as F
@@ -12,11 +13,23 @@ from model import get_noise
 from exact_auc import exact_auc
 from coloring.initialization import independent_set_coloring
 from coloring.initialization import build_initial_partition
-from coloring.merging import generate_soft_path,select_structural_knee
+from coloring.merging import generate_soft_path, select_structural_knee, structural_knee_metadata
 from coloring.metrics import assert_proper_coloring
+from diagnostics.stopping import paths, select
 
 
 class CoreChecks(unittest.TestCase):
+    def test_table_knees_match_the_training_selector(self):
+        for graph, path in paths().items():
+            states = [SimpleNamespace(step=r['step'], metrics={
+                'edge_conflict_ratio': r['r_edge'], 'nonedge_share_ratio': r['r_nonedge']
+            }) for r in path if r['feasible']]
+            choices, _ = select(path)
+            for rho in (.25, .5, 1, 2):
+                with self.subTest(graph=graph, rho=rho):
+                    actual = structural_knee_metadata(states, risk_weight=rho)
+                    self.assertEqual(actual['selected_step'], choices[f'knee_{rho}'])
+
     def test_shared_and_independent_noise(self):
         x=torch.zeros(6,24);group=torch.tensor([0,0,1,1,2,2])
         torch.manual_seed(13)
