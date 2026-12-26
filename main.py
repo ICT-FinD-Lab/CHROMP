@@ -39,7 +39,7 @@ def make_plan(args):
     if replication and alpha not in (None, 1, .75, .5):
         raise ValueError('Table S-V uses CHROMP at alpha 1, 0.75, or 0.5. Use --method USP for independent noise.')
     if alpha is not None:
-        if canonical_method(args.method) != 'CHROMA' or args.sigma == 0:
+        if canonical_method(args.method) != 'CHROMP' or args.sigma == 0:
             raise ValueError('--alpha requires CHROMP with positive sigma')
         if not 0 <= alpha <= 1:
             raise ValueError('--alpha must be in [0, 1]')
@@ -51,7 +51,7 @@ def make_plan(args):
         method = 'USP' if alpha == 0 else canonical_method(args.method)
     partial = alpha is not None and 0 < alpha < 1
     if variant != 'selected':
-        if paired or method != 'CHROMA' or partial:
+        if paired or method != 'CHROMP' or partial:
             raise ValueError('Grouping controls require pure CHROMP and all-pairs evaluation.')
         if (variant == 'initial') != (args.dataset == 'ogbn-arxiv'):
             raise ValueError('Use initial on ogbn-arxiv and conservative or random on the eight smaller graphs.')
@@ -87,7 +87,7 @@ def make_plan(args):
             if value: command.append('--'+key)
         else: command += ['--'+key,str(value)]
     group = None
-    if method=='CHROMA':
+    if method=='CHROMP':
         suffix = '' if variant == 'selected' else '_' + variant
         group = args.groups.resolve()/f'{args.dataset}{suffix}.npy'
         if partial:
@@ -95,15 +95,15 @@ def make_plan(args):
                         '--correlation_rho', str(alpha)]
         else:
             command.append('--defense_group_noise')
-        command += ['--defense_group_algorithm','chroma',
+        command += ['--defense_group_algorithm','chromp',
                     '--group_dir',(work/'groups').as_posix()]
     return dict(dataset=args.dataset,backbone=args.backbone,method=method,sigma=args.sigma,seed=args.seed,
                 smoke=args.smoke,device=args.device,work_dir=str(work),group_file=str(group) if group else None,
                 data_dir=str(args.data_dir.resolve()),epochs=2 if args.smoke else profile['epochs'],
-                attack_backend=backend,alpha=(alpha if partial else 1.0) if method=='CHROMA' else None,
+                attack_backend=backend,alpha=(alpha if partial else 1.0) if method=='CHROMP' else None,
                 training_args=command,profile=profile,
                 normalization=profile_name, variant=variant, profile_file_sha256=sha(profile_file),
-                chroma_config_sha256=sha(ROOT/'configs/chroma.json'))
+                chromp_config_sha256=sha(ROOT/'configs/chromp.json'))
 
 
 def main():
@@ -111,8 +111,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--dataset', choices=sorted(profiles), default='cora')
     p.add_argument('--backbone',choices=['gcn','gat'],default='gcn')
-    p.add_argument('--method', type=canonical_method, choices=['USP','GRASP','CHROMA','CLEAN'],
-                   metavar='{USP,GRASP,CHROMP,CLEAN}', default='CHROMA', help='Default: CHROMP')
+    p.add_argument('--method', type=canonical_method, choices=['USP','GRASP','CHROMP','CLEAN'],
+                   metavar='{USP,GRASP,CHROMP,CLEAN}', default='CHROMP', help='Default: CHROMP')
     p.add_argument('--alpha', type=float, help='CHROMP shared variance fraction (default 1, 0 gives USP)')
     study = p.add_mutually_exclusive_group()
     study.add_argument('--adaptive', action='store_true', help='Table VII and S-IV, original profiles')
@@ -134,6 +134,8 @@ def main():
     except ValueError as e: p.error(str(e))
     if a.dry_run:
         print(json.dumps(plan,indent=2)); return
+    if a.output.resolve().is_relative_to((ROOT / 'reference').resolve()):
+        p.error('Keep generated runs outside reference/')
     if plan['group_file'] and not Path(plan['group_file']).is_file():
         p.error(f"Missing partition: {plan['group_file']}. Check --groups and --variant.")
     work=Path(plan['work_dir'])

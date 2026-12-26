@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from run_protocol import canonical_method, check_digest
 from summarize import run_settings
+from scripts.make_main_grid import ORIGINAL
 
 DEV = ('cora', 'citeseer', 'amazon-computer')
 HELD = ('pubmed', 'amazon-photo', 'coauthor-cs', 'coauthor-physics', 'wikics')
@@ -31,8 +32,13 @@ def read_runs(folder):
         launch = path.with_name('launch.json')
         if not launch.is_file():
             raise ValueError(f'Missing {launch}')
+        info = json.loads(launch.read_text(encoding='utf-8'))
+        if (info['normalization'] != 'original' or info['variant'] != 'selected'
+                or info['profile'] != ORIGINAL[row['dataset']][row['backbone']]):
+            raise ValueError(f'Incorrect adaptive configuration at {path}')
         settings = run_settings(row, launch)
-        cell = (row['dataset'], row['backbone'], row['method'], row.get('alpha'), row['sigma'])
+        method = canonical_method(row['method'])
+        cell = (row['dataset'], row['backbone'], method, row.get('alpha'), row['sigma'])
         if protocols.setdefault(cell, settings) != settings:
             raise ValueError(f'Mixed experiment settings for {cell}')
         key = row['dataset'], row['backbone'], row['seed']
@@ -48,9 +54,8 @@ def summarize(records):
     for row in records:
         dataset, point = row['dataset'], (row['backbone'], row['seed'])
         method = canonical_method(row['method'])
-        alpha = row.get('alpha') if method == 'CHROMA' else None
-        if method == 'CHROMA':
-            method = 'CHROMP'
+        alpha = row.get('alpha') if method == 'CHROMP' else None
+        if method == 'CHROMP':
             if alpha is None or not 0 < alpha <= 1:
                 raise ValueError('Missing or invalid CHROMP shared variance fraction')
         setting = method, alpha, row['sigma']

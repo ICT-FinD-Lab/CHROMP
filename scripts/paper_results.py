@@ -10,13 +10,14 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from run_protocol import canonical_method, check_digest
-from scripts.make_main_grid import ORIGINAL, SMALL, SIGMAS, grid
-from scripts.summarize_adaptive import SCOPES
-from summarize import run_settings
+from scripts.fetch_results import check_reference
+from scripts.make_main_grid import MAIN, ORIGINAL, SMALL, SIGMAS, grid
+from scripts.summarize_adaptive import SCOPES, read_runs
+from summarize import input_records, run_settings
 
-RESULTS = ROOT / 'results'
+RESULTS = ROOT / 'reference'
 LARGE = 'ogbn-arxiv'
-CONTROLS = {'conservative': 'CHROMA-default', 'random': 'Matched-random',
+CONTROLS = {'conservative': 'CHROMP-default', 'random': 'Matched-random',
             'initial': 'CHROMP-initial'}
 ATTACKS = ('correlation', 'whitened_correlation', 'pair_mlp')
 EXTRA = ('zca_correlation', 'whitened_cosine')
@@ -40,14 +41,57 @@ def key(row):
     return row['dataset'], row['backbone'], float(row['sigma']), int(row['seed'])
 
 
-def all_pairs(profile):
+def new_all_pairs(folder, profile):
+    """Read only formal results and match each result to its launch and split."""
+    if not folder.is_dir():
+        raise ValueError(f'Expected a training output directory: {folder}')
+    records = defaultdict(list)
+    profiles = MAIN if profile == 'uniform' else ORIGINAL
+    protocols, splits = {}, {}
+    for row, launch in input_records(folder):
+        if row['smoke'] is True:
+            continue
+        if not launch.is_file() or row['smoke'] is not False:
+            raise ValueError(f'Invalid training record at {launch}')
+        check_digest(row.get('protocol_sha256'))
+        settings = run_settings(row, launch)
+        info = json.loads(launch.read_text(encoding='utf-8'))
+        graph, model, sigma, seed = key(row)
+        cfg = profiles[graph][model]
+        if (info['normalization'] != profile or info['profile'] != cfg
+                or row['epochs'] != cfg['epochs'] or row.get('alpha') not in (None, 1)
+                or row['attack_backend'] != ('blockwise_exact' if graph == LARGE else 'dense_exact')):
+            raise ValueError(f'Unexpected {profile} configuration at {launch}')
+        variant = row['variant']
+        method = canonical_method(row['method'])
+        if method not in ('CHROMP', 'GRASP', 'USP', 'CLEAN'):
+            raise ValueError(f'Unexpected training method at {launch}')
+        if (row.get('alpha') is not None) != (method == 'CHROMP'):
+            raise ValueError(f'Unexpected sharing fraction at {launch}')
+        if variant != 'selected' and (variant not in CONTROLS or method != 'CHROMP'):
+            raise ValueError(f'Unexpected grouping control at {launch}')
+        row['method'] = CONTROLS.get(variant, method)
+        setting = graph, model, sigma, row['method']
+        if protocols.setdefault(setting, settings) != settings:
+            raise ValueError(f'Mixed protocols in {setting}')
+        split = check_digest(row['split_sha256'])
+        if splits.setdefault((graph, model, seed), split) != split:
+            raise ValueError(f'Different splits for {graph}, {model}, seed {seed}')
+        study = 'initial' if variant == 'initial' else 'main' if variant == 'selected' else 'controls'
+        records[study].append(row)
+    return records
+
+
+def all_pairs(profile, folder=None):
     """Check every observation, including the five clean runs for each encoder."""
     prefix = 'original_' if profile == 'original' else ''
+    runs = new_all_pairs(folder, profile) if folder is not None else None
     groups = defaultdict(dict)
     for study, filename in [('main', 'main_table'), ('controls', 'controls'), ('initial', 'no_merge')]:
         expected = {(CONTROLS.get(job['variant'], canonical_method(job['method'])), key(job))
                     for job in grid(study, profile)}
-        for row in read_csv(f'{prefix}{filename}_per_seed.csv'):
+        data = runs[study] if runs is not None else read_csv(f'{prefix}{filename}_per_seed.csv')
+        for row in data:
             method = canonical_method(row['method'])
             point = key(row)
             if (method, point) not in expected:
@@ -79,16 +123,16 @@ def compare(rows, baseline, points):
                 lower_auc_cells=sum(mean(v) < 0 for v in settings.values() if len(v) == 5))
 
 
-def comparison_tables(profile):
-    groups = all_pairs(profile)
-    selected = groups['CHROMA']
+def comparison_tables(profile, folder=None):
+    groups = all_pairs(profile, folder)
+    selected = groups['CHROMP']
     scopes = {**SCOPES, LARGE: (LARGE,)}
     summary = {}
     for scope, datasets in scopes.items():
         points = sorted(k for k in selected if k[0] in datasets)
         summary[scope] = compare(selected, groups['GRASP'], points)
     small = sorted(k for k in selected if k[0] in SMALL)
-    for label, method in [('conservative', 'CHROMA-default'), ('random', 'Matched-random'), ('USP', 'USP')]:
+    for label, method in [('conservative', 'CHROMP-default'), ('random', 'Matched-random'), ('USP', 'USP')]:
         summary[label] = compare(groups[method], groups['GRASP'], small)
 
     initial = groups['CHROMP-initial']
@@ -96,7 +140,7 @@ def comparison_tables(profile):
     for name in ('all', 'gcn', 'gat'):
         points = sorted(k for k in initial if name == 'all' or k[1] == name)
         merge[name] = compare(selected, initial, points)
-    if profile == 'uniform':
+    if profile == 'uniform' and folder is None:
         points = sorted(k for k, row in initial.items() if row['same_host'] == '1')
         if len(points) != 28 or sum(k[1] == 'gcn' for k in points) != 8:
             raise ValueError('Unexpected same-machine subset')
@@ -138,7 +182,7 @@ def check_shared():
 def arm(row):
     method = canonical_method(row['method'])
     alpha = row.get('alpha')
-    if method == 'CHROMA':
+    if method == 'CHROMP':
         return {1.: 'A100', .75: 'A075', .5: 'A050'}[float(alpha)]
     if alpha not in (None, ''):
         raise ValueError('Only CHROMP uses alpha')
@@ -149,6 +193,13 @@ def oriented(score):
     if score['orientation'] != (1 if fraction(score['validation_auc']) >= .5 else -1):
         raise ValueError('Orientation must be set on validation pairs')
     return fraction(score['test_auc'])
+
+
+def read_adaptive(folder):
+    for row in read_runs(folder):
+        yield dict(row, study='adaptive', validation_pairs=row['validation_pair_count'],
+                   test_pairs=row['test_pair_count'],
+                   **{name: oriented(score) for name, score in row['attacks'].items()})
 
 
 def read_replication(folder):
@@ -233,17 +284,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     studies = ('uniform', 'original', 'adaptive', 'replication')
     parser.add_argument('--study', choices=studies, help='Default: report all four studies separately')
-    parser.add_argument('--runs', type=Path, help='Complete Table S-V run tree, with --study replication')
+    parser.add_argument('--runs', type=Path, help='Complete new runs for the chosen --study, without reference files')
     parser.add_argument('--output', type=Path, help='Optional full-precision JSON file')
     args = parser.parse_args()
-    if args.runs and args.study != 'replication':
-        parser.error('--runs is for --study replication only')
+    if args.runs and not args.study:
+        parser.error('Choose one --study with --runs')
     if args.output and args.output.exists():
         parser.error(f'Output already exists: {args.output}')
+    if not args.runs:
+        try:
+            check_reference()
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
     report = {}
     for study in ([args.study] if args.study else studies):
         if study in ('uniform', 'original'):
-            data = comparison_tables(study)
+            data = comparison_tables(study, args.runs)
             for scope, row in data['relative_to_grasp'].items():
                 print(f"{study:12s} {scope:14s} vs GRASP    AUC_sep {row['delta_auc_pp']:+.2f} pp"
                       f"    ACC {row['delta_accuracy_pp']:+.2f} pp   n={row['n']}")
@@ -251,7 +307,8 @@ def main():
                 print(f"{study:12s} {scope:14s} first merge AUC_sep {row['delta_auc_pp']:+.2f} pp"
                       f"    ACC {row['delta_accuracy_pp']:+.2f} pp   n={row['n']}")
         else:
-            data = paired_tables(study, read_replication(args.runs) if args.runs else None)
+            reader = read_replication if study == 'replication' else read_adaptive
+            data = paired_tables(study, reader(args.runs) if args.runs else None)
             for method, row in data['means_pct']['all'].items():
                 scores = '  '.join(f'{k}={v:.2f}' for k, v in row.items() if k not in ('n', 'k_recovered_count'))
                 print(f"{study:12s} {method} n={row['n']}  {scores}")

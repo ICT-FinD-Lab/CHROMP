@@ -2,49 +2,19 @@
 
 *基于图着色与受限合并的图重构防御*
 
-[English](../README.md) · [离线复算](#离线复算) · [运行训练](#快速开始) · [实验设置](experiments.md) · [来源与授权](../NOTICE.md)
+[English](../README.md) · [训练模型](#训练模型) · [其他实验](#其他实验) · [核对论文结果](#核对论文结果) · [来源与授权](../NOTICE.md)
 
-**CHROMP** 用于防御根据节点嵌入相似度推断图中连边的攻击。
-它先用图着色形成初始分组，使每组的节点彼此不相邻，再在组大小和组内连边的约束下逐步合并分组。
-同一组内的节点共享一个高斯噪声向量。
+CHROMP 先用图着色把不相邻的节点分到同一组，再根据组大小和边冲突限制合并。
+同一组的节点共享一份高斯噪声，降低别人通过节点嵌入的相似度推断图中连边的能力。
 
-## 离线复算
+训练需要的代码、配置、节点分组和数据划分都在仓库中。
+[参考结果包](https://github.com/ICT-FinD-Lab/CHROMP/releases/download/v1.0.0/CHROMP-reference-v1.zip)单独提供，只有核对论文数字时才需要下载。
 
-在仓库根目录执行下面三行。只需要 Python 3.11 或更高版本，无须安装训练依赖、下载图数据或使用显卡。
+## 训练模型
 
-```bash
-python scripts/verify_data.py
-python scripts/paper_results.py
-python scripts/diagnostic_results.py --output runs/diagnostics
-```
-
-第一行核对文件校验值，第二行复算两套主表和两批自适应攻击，第三行从现有实验记录生成消融表和绘图数据。输出目录必须是新目录，避免覆盖已有结果。
-
-| 要核对的内容 | 单独运行时的参数 | 复算依据 |
-|---|---|---|
-| 补充表 S-VI、图 S2 | `--study stopping` | 13 种停止规则只在 118 个可行位置上比较。完整曲线另用 278 个位置，包含放开约束后的延长段 |
-| 表 V、补充表 S-III、图 5 和图 6 | `--study development` | 固定嵌入下的分组对照、随机合并、参数敏感性与结构差异 |
-| 图 8、图 9 和补充图 S1 的新增曲线 | `--study gap` | 分开统计分类前加噪、聚合时加噪和替代分类器，分别使用各自的种子 |
-| 图 7 的新增曲线 | `--study tradeoff` | 1,005 条记录对应 201 个五次运行均值，使用未经翻转的攻击 AUC |
-| 表 VI 和补充表 S-XI | `--study timing` | 着色后计时、节点顺序稳定性、包含着色的完整计时 |
-| 图 4 和补充图 S3 | `--study merge` | 同一种子下合并前后的差值及其样本标准差 |
-
-例如，`python scripts/diagnostic_results.py --study stopping` 会直接显示停止策略表。绘图只需在单独的环境里安装 Matplotlib，不用安装训练库。
-
-```bash
-python -m pip install "matplotlib>=3.7"
-python scripts/diagnostic_results.py --plots --output runs/figures
-```
-
-[图表与数据索引](../results/diagnostics/README.md)列出了文件、单位和统计方式。图 7 和补充图 S1 仅提供这次新增的测量结果，未重新发布会议版的历史对照曲线。复算使用归档记录，不会重新训练模型。
-
-## 快速开始
-
-### 安装依赖
-
-以下配置用于复现论文训练环境和运行完整测试。部分旧版依赖已有安全告警。安装前请核对版本，使用隔离环境，只加载来源可信的数据和模型。只核对数字或画图时，使用上面的[离线复算](#离线复算)命令即可。
-
-使用 Python 3.11。克隆后在仓库根目录执行以下命令。
+以下命令均在仓库根目录执行，使用 Python 3.11。训练环境固定了部分旧版依赖，
+其中一些版本已有安全公告。请核对[依赖清单](../requirements.txt)，在独立环境中安装，只加载可信的数据集和模型。
+只想[核对论文结果](#核对论文结果)可以跳过安装。
 
 ```bash
 git clone https://github.com/ICT-FinD-Lab/CHROMP.git
@@ -53,102 +23,88 @@ python -m venv .venv
 source .venv/bin/activate
 ```
 
-Windows PowerShell 下使用 `.\.venv\Scripts\Activate.ps1` 激活环境。
+如果使用 Windows PowerShell，最后一行换成 `.\.venv\Scripts\Activate.ps1`。
 
-在 CPU 上试运行或跑测试时，安装以下依赖：
+在处理器上训练或运行测试，执行下列命令。
 
 ```bash
 python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install --only-binary=torch-scatter,torch-sparse -r requirements.txt -f https://data.pyg.org/whl/torch-2.5.1+cpu.html
 ```
 
-在 CUDA 12.4 上跑正式实验时，在新环境中安装对应的依赖：
+使用 CUDA 12.4 的显卡训练时，在新环境中安装对应版本。
 
 ```bash
 python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu124
 python -m pip install --only-binary=torch-scatter,torch-sparse -r requirements.txt -f https://data.pyg.org/whl/torch-2.5.1+cu124.html
 ```
 
-### CPU 试跑
-
-先检查仓库提供的数据文件，再用 Cora 在 CPU 上训练和评估两轮。
+先校验输入，再用 Cora 训练两轮，检查训练、选取模型和评估能否完成。首次运行会把数据集下载到 `data/`。
+已有数据可用 `--data-dir 路径` 指定。
 
 ```bash
 python scripts/verify_data.py
 python main.py --dataset cora --method CHROMP --device cpu --smoke
 ```
 
-## 复现实验
-
-### 直接复算论文结果
-
-如果要保存完整精度的主表及配对实验结果，请指定尚未使用的输出文件名。
+正式训练示例使用 0 号显卡。默认每层都采用层归一化，补充材料中的原始设置用 `--profile original`。
+以下两次训练只演示如何比较一个随机种子，完整主表需要运行[实验清单](experiments.md#grouping-controls)中的全部组合。
 
 ```bash
-python scripts/paper_results.py --output results/my_comparisons.json
+python main.py --dataset cora --backbone gcn --method CHROMP --sigma 1 --seed 0 --device 0 --output runs/uniform
+python main.py --dataset cora --backbone gcn --method GRASP --sigma 1 --seed 0 --device 0 --output runs/uniform
+python summarize.py --input runs/uniform --output runs/summary.csv
 ```
 
-| 复算范围 | 单独选择时的参数 | 核对数字 |
-| --- | --- | --- |
-| 正文表 III、表 IV 和图 4 | `--study uniform` | 相对 GRASP，八图攻击可分性平均下降 8.53 个百分点，ogbn-arxiv 下降 12.28 个百分点 |
-| 补充材料原配置及图 S3 | `--study original` | 对应降幅为 8.02、11.29 个百分点 |
-| 表 VII 和表 S-IV | `--study adaptive` | 320 次运行，白化后从完全共享改为半共享，攻击 AUC 下降 25.15 个百分点 |
-| 表 S-V | `--study replication` | 另行训练 400 次，含独立噪声对照，对应降幅为 24.61 个百分点 |
+## 其他实验
 
-差值均在四舍五入前计算。两批自适应攻击各自汇总。主表与原配置共用 390 条记录，两套分组对照共用 240 条。
+下面四个命令会实际运行对应实验。加 `--dry-run` 只列任务，加 `--smoke` 用合成小图检查程序。
+指定 `--device 0` 可以用显卡训练，计时实验固定使用处理器。
+中断后用原命令加 `--resume`，程序会校验已有结果并继续未完成的部分。
 
-### Cora
-
-```bash
-python main.py --dataset cora --backbone gcn --method USP --sigma 1.0 --seed 0 --device 0
-python main.py --dataset cora --backbone gcn --method GRASP --sigma 1.0 --seed 0 --device 0
-python main.py --dataset cora --backbone gcn --method CHROMP --sigma 1.0 --seed 0 --device 0
-```
-
-同样的命令支持 `citeseer`、`pubmed`、`amazon-computer`、`amazon-photo`、`coauthor-cs`、
-`coauthor-physics` 和 `wikics`。使用 GAT 时，改为 `--backbone gat`。
-数据默认下载到 `data/`，已有数据可通过 `--data-dir PATH` 指定。
-
-### ogbn-arxiv
-
-仓库已提供合并前后的分组。第三条命令使用首次合并前的 33 组。
-
-```bash
-python main.py --dataset ogbn-arxiv --backbone gcn --method GRASP --sigma 1.0 --seed 0 --device 0
-python main.py --dataset ogbn-arxiv --backbone gcn --method CHROMP --sigma 1.0 --seed 0 --device 0
-python main.py --dataset ogbn-arxiv --backbone gcn --method CHROMP --variant initial --sigma 1.0 --seed 0 --device 0
-```
-
-### 主表复现
-
-主实验默认在每一层做层归一化，仅对最后一层的嵌入加噪声。`--profile original` 可切回各图原有的归一化设置。
-两批自适应攻击自动使用原配置。主实验使用种子 0–4，噪声标准差为 0.5、1.0、1.5、2.0。
-无噪声基线使用 `--method CLEAN --sigma 0`。
-详细设置见[实验说明](experiments.md)。
-
-第一条命令生成主实验的运行清单，第二条命令汇总仓库中已有的实验结果。
-
-```bash
-python scripts/make_main_grid.py --output main_grid.csv
-python summarize.py --input results/main_table_per_seed.csv --output results/reference_summary.csv
-```
-
-每次训练的日志、模型和指标默认保存在 `runs/`。新旧配置分别指定不同的输出目录，按配置汇总。默认目录使用
-`--input runs --output results/my_summary.csv`。主实验和对照实验的记录见[参考结果](../results/README.md)。
-
-用 `python scripts/make_main_grid.py --replication --output runs/replication_grid.csv` 列出表 S-V 的 400 条命令，不会自动启动训练。详见[分组对照](experiments.md#grouping-controls)、[分组耗时和稳定性](experiments.md#partition-runtime-and-stability)与[自适应攻击实验](experiments.md#adaptive-evaluations)。
-
-## 仓库结构
-
-| 路径 | 用途 |
+| 实验 | 命令 |
 | --- | --- |
-| [`main.py`](../main.py)、[`train.py`](../train.py) | 实验入口与训练 |
-| [`coloring/`](../coloring/)、[`model.py`](../model.py) | 构建 CHROMP 分组并对节点嵌入加噪 |
-| [`configs/`](../configs/)、[`assets/`](../assets/) | 实验配置、预计算分组和数据划分 |
-| [`scripts/`](../scripts/)、[`tests/`](../tests/) | 实验命令、输入校验和测试 |
-| [`results/`](../results/)、[`summarize.py`](../summarize.py) | 逐种子参考结果与汇总工具 |
+| 固定嵌入下的停止策略、完整合并轨迹、随机合并与参数敏感性 | `python -m experiments fixed` |
+| 图着色、分组合并耗时和节点顺序稳定性 | `python -m experiments timing` |
+| GAP 加噪位置选择、配对比较和补充图 S1 的分类方法 | `python -m experiments gap` |
+| 图 7 中 CHROMP 的不同噪声强度 | `python -m experiments tradeoff` |
 
-各模块及运行产物见[代码说明](code.md)。
+完整运行 `fixed` 后，用以下命令汇总自己的停止策略实验。其他实验的参数和汇总命令见[实验说明](studies.md)。
+主表与自适应攻击实验见[训练设置](experiments.md)。
+
+```bash
+python scripts/diagnostic_results.py --study stopping --inputs runs/fixed --output runs/my_stopping
+```
+
+`--inputs` 和主表汇总中的 `--runs` 都只读取指定目录。缺少实验时程序会报错。
+即使种子相同，处理器和显卡生成的噪声也可能不同，新训练的结果还会受到软件版本和硬件的影响。
+
+## 核对论文结果
+
+下面的命令只需要 Python 标准库，无需下载图数据或训练模型。
+第一条下载并核验参考结果包，已有压缩包可改用 `python scripts/fetch_results.py --archive CHROMP-reference-v1.zip`。
+完成后，后续步骤均可离线运行。请给每次导出指定新的文件或目录。
+
+```bash
+python scripts/fetch_results.py
+python scripts/verify_data.py --reference
+python scripts/paper_results.py --output runs/comparisons.json
+python scripts/diagnostic_results.py --output runs/diagnostics
+```
+
+与 GRASP 相比，全层归一化时 CHROMP 在八个常规图和 ogbn-arxiv 上的平均攻击可分性分别下降
+8.53 和 12.28 个百分点。原始归一化设置下分别下降 8.02 和 11.29 个百分点。
+两套设置共享部分实验记录，详见[参考结果说明](reference.md)。
+
+如需导出九张矢量图，另装 Matplotlib 并加上 `--plots`。
+
+```bash
+python -m pip install "matplotlib>=3.7"
+python scripts/diagnostic_results.py --plots --output runs/figures
+```
+
+[图表索引](diagnostics.md)列出了每份文件对应的图表和单位。图 7 和补充图 S1 只导出本次新增的 CHROMP 曲线，
+历史对照曲线见 [GRASP 原论文](https://doi.org/10.1145/3711896.3736992)。
 
 ## 引用
 

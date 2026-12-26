@@ -1,5 +1,7 @@
 """Small, standard-library readers for the diagnostic measurement files."""
 from collections import defaultdict
+from contextlib import contextmanager
+from contextvars import ContextVar
 import csv
 import gzip
 from itertools import product
@@ -8,7 +10,8 @@ from operator import itemgetter
 from pathlib import Path
 from statistics import fmean
 
-DIRECTORY = Path(__file__).resolve().parents[1] / 'results' / 'diagnostics'
+_inputs = ContextVar('measurements', default=None)
+DIRECTORY = Path(__file__).resolve().parents[1] / 'reference' / 'diagnostics'
 GRAPHS = ('cora', 'citeseer', 'pubmed', 'amazon-computer', 'amazon-photo',
           'coauthor-cs', 'coauthor-physics', 'wikics')
 DEV = ('cora', 'citeseer', 'amazon-computer')
@@ -19,9 +22,28 @@ INTEGERS = {'step', 'groups', 'feasible', 'seed', 'partition', 'draw', 'run',
             'trial', 'repetition', 'budget', 'terminal_step'}
 
 
+@contextmanager
+def use_measurements(index):
+    """Restrict the report to a specific set of newly generated files."""
+    token = _inputs.set(index)
+    try:
+        yield
+    finally:
+        _inputs.reset(token)
+
+
 def load(name):
+    index = _inputs.get()
+    if index is None:
+        return _read(DIRECTORY / name)
+    if name not in index:
+        raise ValueError(f'Missing generated measurements: {name}')
+    return [row for file in index[name] for row in _read(file)]
+
+
+def _read(path):
     """Convert recorded fractions once. AUC orientation is per observation."""
-    path = DIRECTORY / name
+    name = path.name
     opener = gzip.open if path.suffix == '.gz' else open
     records = []
     with opener(path, 'rt', encoding='utf-8', newline='') as stream:

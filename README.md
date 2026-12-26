@@ -2,51 +2,23 @@
 
 *Coloring-based Graph Reconstruction Defense with Organized Merging of Perturbation*
 
-[中文说明](docs/README_CN.md) · [Check the results](#check-results-offline) · [Training](#quick-start) · [Experiments](docs/experiments.md) · [Attribution](NOTICE.md)
+[中文说明](docs/README_CN.md) · [Training](#quick-start) · [Experiments](docs/experiments.md) · [Reference results](#reference-results) · [Sources and reuse](NOTICE.md)
 
-**CHROMP** protects graph structure against reconstruction from node embedding similarities.
-It colors the graph to group nonadjacent nodes, then merges groups under size and
-edge-conflict constraints. Nodes in each group share a Gaussian noise vector.
+CHROMP groups nonadjacent nodes by graph coloring, then merges groups under
+size and edge-conflict constraints. Sharing a Gaussian perturbation within
+each group reduces the extent to which node embedding similarities reveal edges.
 
-## Check results offline
-
-From the repository root, run the following with Python 3.11 or later.
-These checks use only the standard library and the measurements in this checkout.
-No graph downloads, training or GPU are needed.
-
-```bash
-python scripts/verify_data.py
-python scripts/paper_results.py
-python scripts/diagnostic_results.py --output runs/diagnostics
-```
-
-The last command writes tables and plot coordinates to a **new** directory.
-For the 13 stopping rules alone, run `python scripts/diagnostic_results.py --study stopping`.
-For the nine vector plots, install Matplotlib in a separate environment.
-The plot exporter needs no training packages.
-
-```bash
-python -m pip install "matplotlib>=3.7"
-python scripts/diagnostic_results.py --output runs/figures --plots
-```
-
-See the [table and figure index](results/diagnostics/README.md) for inputs and units.
-Fig. 7 and Fig. S1 include only the new measurements here. The historical baseline
-curves are not redistributed. See [sources and reuse](NOTICE.md) for scope.
-
-To train a model, start with the [two-epoch CPU check](#run-a-cpu-check).
+The repository contains the implementation, training configurations, splits
+and group assignments. The [reference archive](https://github.com/ICT-FinD-Lab/CHROMP/releases/download/v1.0.0/CHROMP-reference-v1.zip)
+is optional. You can train and evaluate every study below without installing it.
 
 ## Quick start
 
-The installation below is for model training and the full test suite.
-The pinned training dependencies include older versions with known security
-advisories. Review the pins before installing them, use an isolated environment
-and only load trusted datasets and checkpoints. For the reported numbers
-and plots, use the [offline commands](#check-results-offline) above.
-
-### Install dependencies
-
-Use Python 3.11. Clone the repository and run all commands from its root.
+Use Python 3.11 and run all commands from the repository root. The training
+environment pins older packages, some with known advisories. Review the
+[pins](requirements.txt), use an isolated environment and load only trusted
+datasets and checkpoints. To check the reported numbers with the Python
+standard library alone, skip to [reference results](#reference-results).
 
 ```bash
 git clone https://github.com/ICT-FinD-Lab/CHROMP.git
@@ -55,16 +27,16 @@ python -m venv .venv
 source .venv/bin/activate
 ```
 
-On Windows PowerShell, use `.\.venv\Scripts\Activate.ps1`.
+In Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`.
 
-For a CPU environment, including the quick check and tests:
+For CPU training and tests, run
 
 ```bash
 python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
 python -m pip install --only-binary=torch-scatter,torch-sparse -r requirements.txt -f https://data.pyg.org/whl/torch-2.5.1+cpu.html
 ```
 
-For GPU experiments with CUDA 12.4, use these commands in a fresh environment:
+For CUDA 12.4, use a fresh environment with the matching wheels.
 
 ```bash
 python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu124
@@ -73,93 +45,82 @@ python -m pip install --only-binary=torch-scatter,torch-sparse -r requirements.t
 
 ### Run a CPU check
 
-Verify the supplied inputs and run two epochs of training and evaluation on Cora:
+The first command checks the supplied inputs. The second runs two epochs
+on Cora, downloading the dataset to `data/` on first use. The third runs a
+small synthetic example of the stopping study without a dataset download.
 
 ```bash
 python scripts/verify_data.py
 python main.py --dataset cora --method CHROMP --device cpu --smoke
+python -m experiments fixed --smoke
 ```
+
+### Train a model
+
+Train CHROMP and GRASP under the same settings on GPU 0. Use `--device cpu`
+for CPU training, `--data-dir PATH` for an existing data directory and
+`--dry-run` to inspect a command without training.
+
+```bash
+python main.py --dataset cora --backbone gcn --method CHROMP --sigma 1 --seed 0 --device 0 --output runs/uniform
+python main.py --dataset cora --backbone gcn --method GRASP --sigma 1 --seed 0 --device 0 --output runs/uniform
+python summarize.py --input runs/uniform --output runs/summary.csv
+```
+
+The default profile applies layer normalization at every GCN or GAT layer.
+Use `--profile original` for the earlier per-backbone settings. The main
+comparison covers nine datasets, two backbones, five seeds and four nonzero
+noise scales. Use `--method USP` for independent noise and `--method CLEAN
+--sigma 0` for the common clean baseline.
 
 ## Reproduce the experiments
 
-### Check the paper numbers without training
-
-Use `--output` for a full-precision JSON report. Choose an unused output filename.
-
-```bash
-python scripts/paper_results.py --output results/my_comparisons.json
-```
-
-| Study | Command | Result to check |
+| Study | Entry point | Guide |
 | --- | --- | --- |
-| Tables III–IV and Fig. 4 | `python scripts/paper_results.py --study uniform` | CHROMP lowers mean AUC_sep by 8.53 pp on eight graphs and 12.28 pp on ogbn-arxiv vs. GRASP |
-| Original settings, Tables S-VII–S-IX and Fig. S3 | `python scripts/paper_results.py --study original` | Corresponding reductions of 8.02 and 11.29 pp |
-| Tables VII and S-IV | `python scripts/paper_results.py --study adaptive` | 320 runs, whitening AUC falls by 25.15 pp from full to half sharing |
-| Table S-V | `python scripts/paper_results.py --study replication` | 400 separate runs including USP, whitening AUC falls by 24.61 pp |
+| Main comparison, grouping controls and first merge | `python scripts/make_main_grid.py --output main_grid.csv` | [Training grids and aggregation](docs/experiments.md#grouping-controls) |
+| Adaptive evaluation and independent replication | `python main.py` with `--adaptive` or `--replication` | [Paired evaluations](docs/experiments.md#adaptive-evaluations) |
+| Stopping, trajectories, random merging and sensitivity | `python -m experiments fixed` | [Fixed embeddings](docs/studies.md#fixed-embeddings) |
+| Partition construction and node relabeling | `python -m experiments timing` | [CPU timings](docs/studies.md#timing-and-stability) |
+| GAP validation, matched comparisons and readouts | `python -m experiments gap` | [GAP](docs/studies.md#gap) |
+| GCN noise sweep | `python -m experiments tradeoff` | [Figure 7](docs/studies.md#gcn-sweep) |
 
-All differences use the underlying observations before rounding. The
-[reference files](results/README.md) give the units, overlaps and comparison groups.
-The [diagnostic studies](results/diagnostics/README.md) cover ablations, stopping,
-parameter sensitivity, GAP, inference from embeddings and partition construction.
+The grid script **lists commands**. The four `python -m experiments` commands
+**run full studies** by default. Add `--dry-run` to inspect their jobs or
+`--smoke` to test each on synthetic data. [The study guide](docs/studies.md)
+explains how to run a subset, resume work and export new measurements.
+The [code guide](docs/code.md) maps the entry points to their modules.
 
-### Cora
+## Reference results
 
-```bash
-python main.py --dataset cora --backbone gcn --method USP --sigma 1.0 --seed 0 --device 0
-python main.py --dataset cora --backbone gcn --method GRASP --sigma 1.0 --seed 0 --device 0
-python main.py --dataset cora --backbone gcn --method CHROMP --sigma 1.0 --seed 0 --device 0
-```
-
-The same commands support `citeseer`, `pubmed`, `amazon-computer`, `amazon-photo`, `coauthor-cs`,
-`coauthor-physics`, and `wikics`. Use `--backbone gat` for GAT.
-Datasets are downloaded to `data/`; use `--data-dir PATH` to reuse existing data.
-
-### ogbn-arxiv
-
-The selected and pre-merge partitions are included. Use `--variant initial`
-to run the pre-merge control.
+Install the [separate archive](https://github.com/ICT-FinD-Lab/CHROMP/releases/download/v1.0.0/CHROMP-reference-v1.zip)
+once to recompute the published comparisons without training, graph downloads
+or a GPU. A local copy also works with `python scripts/fetch_results.py
+--archive CHROMP-reference-v1.zip`. The installer verifies the archive and
+all 24 files against [their checksums](assets/reference.json).
 
 ```bash
-python main.py --dataset ogbn-arxiv --backbone gcn --method GRASP --sigma 1.0 --seed 0 --device 0
-python main.py --dataset ogbn-arxiv --backbone gcn --method CHROMP --sigma 1.0 --seed 0 --device 0
-python main.py --dataset ogbn-arxiv --backbone gcn --method CHROMP --variant initial --sigma 1.0 --seed 0 --device 0
+python scripts/fetch_results.py
+python scripts/verify_data.py --reference
+python scripts/paper_results.py --output runs/comparisons.json
+python scripts/diagnostic_results.py --output runs/diagnostics
 ```
 
-### Main table
+The last two commands work offline after installation. Choose new output paths.
+The [measurement guide](docs/reference.md) explains the study populations and
+units. Relative to GRASP, CHROMP lowers mean AUC_sep by 8.53 percentage points
+across the eight smaller graphs and 12.28 points on ogbn-arxiv. The original
+normalization settings give 8.02 and 11.29 points, respectively.
 
-The default profile applies layer normalization at every GCN or GAT layer.
-Use `--profile original` for the earlier per-backbone settings. The paired
-studies (`--adaptive`, `--replication`) always use the original settings.
-The main comparison uses seeds 0–4 and noise standard deviations 0.5, 1.0, 1.5,
-and 2.0. Use `--method CLEAN --sigma 0` for the zero-noise baseline. See
-[experiment settings](docs/experiments.md) for the data splits and evaluation protocol.
+To render the nine figures, use an environment with Matplotlib.
 
 ```bash
-# List the training commands for the full comparison.
-python scripts/make_main_grid.py --output main_grid.csv
-# Summarize the supplied per-seed results.
-python summarize.py --input results/main_table_per_seed.csv --output results/reference_summary.csv
+python -m pip install "matplotlib>=3.7"
+python scripts/diagnostic_results.py --output runs/figures --plots
 ```
 
-Each training run writes its log, checkpoint, and metrics to `runs/`. Use separate
-`--output` roots for different normalization profiles. To summarize one profile,
-use `python summarize.py --input runs --output results/my_summary.csv`.
-See [reference results](results/README.md) for the main comparison and controls.
-
-To reproduce the [partition study](docs/experiments.md#partition-runtime-and-stability) or
-[adaptive evaluations](docs/experiments.md#adaptive-evaluations), see the experiment settings.
-
-## Repository structure
-
-| Path | Purpose |
-| --- | --- |
-| [`main.py`](main.py), [`train.py`](train.py) | Experiment launcher and training loop |
-| [`coloring/`](coloring/), [`model.py`](model.py) | Build CHROMP groups and apply noise to node embeddings |
-| [`configs/`](configs/), [`assets/`](assets/) | Experiment settings, partitions, and data splits |
-| [`scripts/`](scripts/), [`tests/`](tests/) | Experiment commands, input verification, and tests |
-| [`results/`](results/), [`summarize.py`](summarize.py) | Per-seed reference results and summary tool |
-
-See [the code guide](docs/code.md) for module details and the files produced by each run.
+See the [table and figure index](docs/diagnostics.md) for the exported series.
+Figs. 7 and S1 include the CHROMP measurements only. For the historical
+baseline curves, see the [GRASP paper](https://doi.org/10.1145/3711896.3736992).
 
 ## GRASP citation
 

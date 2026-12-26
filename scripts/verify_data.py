@@ -1,6 +1,6 @@
 """Check experiment-input hashes and per-seed reference measurements."""
+import argparse
 import csv
-import hashlib
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -9,24 +9,32 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.paper_results import check_shared, paired_tables
+from scripts.fetch_results import check_reference, verify_files
 
 
-def verify_checksums():
+def verify_checksums(reference=True):
     manifest = json.loads((ROOT / 'assets/manifest.json').read_text(encoding='utf-8'))
-    for record in manifest['files']:
-        path = ROOT / record['path']
-        if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != record['sha256']:
-            raise ValueError(f'Checksum mismatch: {record["path"]}')
-    return len(manifest['files'])
+    count = verify_files(ROOT, manifest['files'])
+    return count + (check_reference() if reference else 0)
 
 
 def main():
-    verified = verify_checksums()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--reference', action='store_true', help='require the optional measurement archive')
+    args = parser.parse_args()
+    has_reference = (ROOT / 'reference').exists()
+    try:
+        verified = verify_checksums(has_reference or args.reference)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
+    if not has_reference:
+        print(json.dumps(dict(verified_files=verified, reference_results='not installed'), indent=2))
+        return
     counts = {}
     measurements = [('main_table_per_seed.csv', 1170), ('controls_per_seed.csv', 640),
                     ('no_merge_per_seed.csv', 40)]
     for name, expected in measurements + [('original_' + name, n) for name, n in measurements]:
-        with (ROOT / 'results' / name).open(encoding='utf-8', newline='') as handle:
+        with (ROOT / 'reference' / name).open(encoding='utf-8', newline='') as handle:
             rows = list(csv.DictReader(handle))
         if len(rows) != expected:
             raise ValueError(f'Unexpected number of rows in {name}: {len(rows)}')

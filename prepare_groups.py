@@ -54,6 +54,7 @@ def permutation_study(edge, n, reference, cfg, count):
                     and metrics['local_conflict_p95'] <= cfg['tau_Q']
                     and metrics['max_group_ratio'] <= cap)
         rows.append(dict(seed=seed, selected_step=selected.step, constraints_satisfied=feasible,
+                         r_edge=metrics['edge_conflict_ratio'], r_nonedge=metrics['nonedge_share_ratio'],
                          J=metrics['nonedge_share_ratio'] - metrics['edge_conflict_ratio'],
                          ARI=float(adjusted_rand_score(reference.numpy(), mapped.numpy()))))
     ari = [row['ARI'] for row in rows]
@@ -89,7 +90,7 @@ def main():
     from coloring.metrics import assert_proper_coloring
 
     torch.set_num_threads(threads)
-    cfg = json.loads((ROOT / 'configs/chroma.json').read_text(encoding='utf-8'))
+    cfg = json.loads((ROOT / 'configs/chromp.json').read_text(encoding='utf-8'))
     started = time.perf_counter()
     graph = load_dataset(a.data_dir.resolve().as_posix() + '/', a.dataset).graph
     edge, n = graph['edge_index'], int(graph['num_nodes'])

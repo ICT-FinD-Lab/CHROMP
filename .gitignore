@@ -33,11 +33,8 @@ models/
 results_csv/
 *.log
 
-# Generated results and summaries
-results/*/*.csv
-!results/diagnostics/*.csv
-results/my_*.csv
-results/my_*.json
-results/reference_summary.csv
+# Optional reference bundle and local experiment outputs
+/reference/
+/results/
 main_grid.csv
 *.zip

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from diagnostics.comparisons import gap, timing, tradeoff
 from diagnostics.development import development
-from diagnostics.reference import BACKBONES, SIGMAS
+from diagnostics.reference import BACKBONES, SIGMAS, use_measurements
 from diagnostics.stopping import paths, stopping, trajectory
 from scripts.paper_results import LARGE, all_pairs
 from scripts.verify_data import verify_checksums
@@ -17,10 +17,10 @@ from scripts.verify_data import verify_checksums
 STUDIES = ('stopping', 'development', 'gap', 'tradeoff', 'timing', 'merge')
 
 
-def first_merge(profile):
+def first_merge(profile, folder=None):
     """The error bars use paired changes; marginal SDs cannot reconstruct them."""
-    runs = all_pairs(profile)
-    after, before = runs['CHROMA'], runs['CHROMP-initial']
+    runs = all_pairs(profile, folder)
+    after, before = runs['CHROMP'], runs['CHROMP-initial']
     rows = []
     for model in BACKBONES:
         for sigma in SIGMAS:
@@ -68,6 +68,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--study', choices=STUDIES, help='default: all six studies')
     parser.add_argument('--output', type=Path, help='new directory for full-precision CSVs')
+    parser.add_argument('--inputs', type=Path, help='one complete study directory from python -m experiments')
     parser.add_argument('--plots', action='store_true', help='also save figures (requires Matplotlib)')
     args = parser.parse_args()
     if args.plots and not args.output:
@@ -82,8 +83,23 @@ def main():
                 raise
             parser.error('Install Matplotlib for --plots or omit it to export only CSV files.')
 
-    print(f'Checked {verify_checksums()} files.')
-    report = collect([args.study] if args.study else STUDIES)
+    try:
+        if args.inputs:
+            from experiments.protocol import measurements
+            if not args.study:
+                parser.error('--inputs requires a single --study')
+            if args.study == 'merge':
+                report = dict(figure_4=first_merge('uniform', args.inputs / 'uniform'),
+                              figure_S3=first_merge('original', args.inputs / 'original'))
+            else:
+                kind = 'fixed' if args.study in ('stopping', 'development') else args.study
+                with use_measurements(measurements(args.inputs, kind)):
+                    report = collect([args.study])
+        else:
+            print(f'Checked {verify_checksums()} files.')
+            report = collect([args.study] if args.study else STUDIES)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     for name, rows in report.items():
         print(f'{name:24} {len(rows):3} rows')
     if 'table_S_VI' in report:

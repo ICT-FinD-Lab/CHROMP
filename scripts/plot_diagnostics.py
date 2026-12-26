@@ -90,7 +90,8 @@ def structure(data, fits):
                 ends = [min(x), max(x)]
                 line = [fit[metric + '_slope'] * v + fit[metric + '_intercept'] for v in ends]
                 ax.plot(ends, line, color=COLORS[n], linewidth=.9, ls='--')
-                correlations.append(f"{fit['raw_spearman']:.2f}")
+                rho = fit['raw_spearman']
+                correlations.append(f'{rho:.2f}' if rho is not None else 'n/a')
             low, high = ax.get_ylim()
             if low < 50 < high:
                 ax.axhline(50, color='.4', ls=':', lw=1)

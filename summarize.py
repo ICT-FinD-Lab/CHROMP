@@ -18,9 +18,9 @@ def input_records(path):
 
     # The published CSVs predate protocol IDs. Recognize their contents, even
     # when copied or renamed; a matching filename alone is insufficient.
-    manifest = Path(__file__).resolve().parent / 'assets/manifest.json'
+    manifest = Path(__file__).resolve().parent / 'assets/reference.json'
     entries = json.loads(manifest.read_text(encoding='utf-8'))['files']
-    reference_hashes = {entry['sha256'] for entry in entries if entry['path'].startswith('results/')}
+    reference_hashes = {entry['sha256'] for entry in entries if entry['path'].endswith('_per_seed.csv')}
     with path.open('rb') as source:
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
         source.seek(0)
@@ -91,10 +91,10 @@ def main():
         if row.get('attack_backend') == 'adaptive':
             p.error('Use scripts/summarize_adaptive.py for adaptive evaluations.')
         if row.get('variant', 'selected') != 'selected':
-            variant = {'conservative': 'CHROMA-default', 'random': 'Matched-random',
+            variant = {'conservative': 'CHROMP-default', 'random': 'Matched-random',
                        'initial': 'CHROMP-initial'}[row['variant']]
             key = (*key[:2], variant, key[3])
-        if method == 'CHROMA' and row.get('alpha') not in (None, ''):
+        if method == 'CHROMP' and row.get('alpha') not in (None, ''):
             alpha = float(row['alpha'])
             if not 0 < alpha <= 1:
                 p.error('Expected a shared variance fraction in (0, 1] for CHROMP.')

@@ -1,0 +1,103 @@
+{
+  "url": "https://github.com/ICT-FinD-Lab/CHROMP/releases/download/v1.0.0/CHROMP-reference-v1.zip",
+  "sha256": "561bf4acf40f844f29f133a41c58b88ba3bd3a4953c9fda8aba0eb2c81702c85",
+  "size": 1055302,
+  "files": [
+    {
+      "path": "reference/adaptive_per_seed.csv",
+      "sha256": "4768283dbcb0cbd174f2157be170afeaf2e17e30fb6917e396e7a487ad28324b"
+    },
+    {
+      "path": "reference/controls_per_seed.csv",
+      "sha256": "eb2ae75f6fc6e8c04219bc5c1695b14563ded9a00e42105b7b43de93ef057d37"
+    },
+    {
+      "path": "reference/diagnostics/development.csv",
+      "sha256": "6a8e623342df89c867e5b2478d40b7af4ba1cf1048620dc07c12861cb3ad3357"
+    },
+    {
+      "path": "reference/diagnostics/end_to_end.csv",
+      "sha256": "06d168722cc0ca1f432d506f3c02d84dae18a61d2902724d89c79e858974db81"
+    },
+    {
+      "path": "reference/diagnostics/gap.csv",
+      "sha256": "ee66fbe5587dd428cd0d748aa9358097b82cc2e71c54a98a96f81bfd71aba5da"
+    },
+    {
+      "path": "reference/diagnostics/gap_readouts.csv",
+      "sha256": "a7a5fb9b36dee145bbd131dd8681c46f5cda862576f7d1eeb60b95f3f926802a"
+    },
+    {
+      "path": "reference/diagnostics/gap_validation.csv",
+      "sha256": "b698e1e978c974e9ce7522485a67559e6484f83fb1ef9aff8612c13da0a8945a"
+    },
+    {
+      "path": "reference/diagnostics/gcn_sweep.csv",
+      "sha256": "e5736648918de630f0023e7c98547073e4093f352c844d3d4079e4e763f59ebe"
+    },
+    {
+      "path": "reference/diagnostics/matched_groups.csv",
+      "sha256": "a08951b74fc6ddbcdde59087afd76514e70a3f3b104c96654a846207691a2dc3"
+    },
+    {
+      "path": "reference/diagnostics/merge_path.csv",
+      "sha256": "e8b240fbea0e62a5bc1e9d800704b35f23b4d3b5ee92308b8e39064885452b13"
+    },
+    {
+      "path": "reference/diagnostics/permutations.csv",
+      "sha256": "d5490ea18d04668dbfe23db1fbb1a72f553b1376993fac02ae0a58b72597bd61"
+    },
+    {
+      "path": "reference/diagnostics/post_coloring.csv",
+      "sha256": "99da3912e058d33f791f67a7aea9a7c7e681ecbc3361782fc3e2f7f8b951f32d"
+    },
+    {
+      "path": "reference/diagnostics/random_paths.csv",
+      "sha256": "ea644872d9ddd6770c628949db324f74f911e0318215c64d6a40582403d1e370"
+    },
+    {
+      "path": "reference/diagnostics/random_scores.csv.gz",
+      "sha256": "416a9a7b44f530f2b8004c69ed798b6ce015d3d24fb69fa755e514083af9bac9"
+    },
+    {
+      "path": "reference/diagnostics/settings.csv",
+      "sha256": "be983d71a75747c15ebcb0e1e49c34e0c551436d46d74627a62202da6577264f"
+    },
+    {
+      "path": "reference/diagnostics/stopping.csv.gz",
+      "sha256": "47934e3dcd541a02b34ae13eeeecefa387c30424274b889c331629f92945341d"
+    },
+    {
+      "path": "reference/diagnostics/structure.csv",
+      "sha256": "d8f530cbba70737a2c0596783a74efa1bd3bb1df15c774fde23691d2116cdb65"
+    },
+    {
+      "path": "reference/diagnostics/trajectory.csv.gz",
+      "sha256": "52e486c826199cd3b62e0e35a9e3b2a265ac091338be06ccdceb521bfde1b7b9"
+    },
+    {
+      "path": "reference/main_table_per_seed.csv",
+      "sha256": "fe84a1cd0fd3ca8033346e97d27200fc51f1f67eba50b7ce2ce9368e6525b1b9"
+    },
+    {
+      "path": "reference/no_merge_per_seed.csv",
+      "sha256": "4a5c125bb7053e049d2bfc313a6346e13b9b89781ad35f57099a2e0e210d2fa8"
+    },
+    {
+      "path": "reference/original_controls_per_seed.csv",
+      "sha256": "8c76bcc807570281193683ec38183543a406c1d74cc4fbed3836830c4ce53d0c"
+    },
+    {
+      "path": "reference/original_main_table_per_seed.csv",
+      "sha256": "a3be87738f59eb1f809746df988b25373a93edba44c5f792b0985f86905a1b22"
+    },
+    {
+      "path": "reference/original_no_merge_per_seed.csv",
+      "sha256": "27a50a41631795de6156adc6daec59a6d20f44172d9339eafc988d86c6b37975"
+    },
+    {
+      "path": "reference/replication_per_seed.csv",
+      "sha256": "68311571828be3b41d5741fefa12ba16172f20485919f5c2aaa9959845807485"
+    }
+  ]
+}

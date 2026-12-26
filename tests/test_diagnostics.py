@@ -15,6 +15,7 @@ from diagnostics.stopping import select
 from scripts.diagnostic_results import collect, export
 
 
+@unittest.skipUnless((ROOT / 'reference').is_dir(), 'Optional reference archive not installed')
 class DiagnosticChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

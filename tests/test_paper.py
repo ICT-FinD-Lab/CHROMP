@@ -65,6 +65,7 @@ class LaunchChecks(unittest.TestCase):
                 for job in rows:
                     self.assertNotIn(job['command'], commands)
                     commands.add(job['command'])
+                    self.assertIn(f'--output runs/{study if paired else profile}', job['command'])
                     if job['seed'] != 0:
                         continue
                     args = {k: job[k] for k in ('dataset', 'backbone', 'method', 'alpha',
@@ -112,6 +113,7 @@ class LaunchChecks(unittest.TestCase):
 
 
 class PaperChecks(unittest.TestCase):
+    @unittest.skipUnless((ROOT / 'reference').is_dir(), 'Optional reference archive not installed')
     def test_matched_all_pairs_comparisons(self):
         self.assertEqual(check_shared(), dict(main=390, controls=240))
         result = comparison_tables('uniform')
@@ -131,6 +133,7 @@ class PaperChecks(unittest.TestCase):
         self.assertEqual(round(merge['all']['delta_auc_pp'], 2), -2.45)
         self.assertEqual(round(merge['same_host']['delta_auc_pp'], 2), -1.97)
 
+    @unittest.skipUnless((ROOT / 'reference').is_dir(), 'Optional reference archive not installed')
     def test_replication_is_separate_from_the_earlier_releases(self):
         for study, delta in [('adaptive', 25.15), ('replication', 24.61)]:
             data = paired_tables(study)

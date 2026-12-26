@@ -42,7 +42,7 @@ with independent draws across groups. Noise is applied to the final-layer
 representation during both training and evaluation. At zero noise, all methods
 use the common `CLEAN` setting.
 
-The CHROMP configuration in `configs/chroma.json` is shared across datasets,
+The CHROMP configuration in `configs/chromp.json` is shared across datasets,
 backbones, seeds, and noise levels:
 
 | Parameter | Value |
@@ -92,7 +92,8 @@ Each run stores its configuration in `launch.json` and per-epoch metrics in
 `epochs.jsonl`. Use `summarize.py` to aggregate completed runs across seeds.
 Keep `protocol_sha256`, `smoke` and `alpha` when exporting runs to CSV for aggregation.
 
-Reference control measurements are in `results/controls_per_seed.csv`.
+Reference control measurements are in `reference/controls_per_seed.csv` after
+[installing the archive](reference.md).
 
 ## Grouping controls
 
@@ -113,22 +114,30 @@ python scripts/make_main_grid.py --profile original --initial --output runs/orig
 
 Each CSV lists commands and starts no jobs. A full profile lists 1,170 main
 runs, 640 grouping controls and 40 pre-merge runs. The grids describe the
-complete comparisons. See the [reference data](../results/README.md) for
-observations shared by both profiles. To keep new run trees separate, append
-`--output runs/uniform` or `--output runs/original` to each training command.
-The summary tool rejects mixed profiles.
-
-## Diagnostic measurements
-
-The [diagnostic guide](../results/diagnostics/README.md) links the archived
-measurements to the relevant tables and figures. These commands recompute the
-reported statistics without rebuilding partitions or fitting new encoders.
+complete comparisons. See the [reference data](reference.md) for
+observations shared by both profiles. The commands in the CSVs write to
+`runs/uniform` and `runs/original` respectively. Each uses GPU 0 by default.
+Run the commands for a profile once, keeping the three grids together. To inspect
+a partial run, use `summarize.py`. To compute paper comparisons from completed
+grids, select the matching profile and run directory.
 
 ```bash
-python scripts/diagnostic_results.py --study stopping --output runs/stopping
-python scripts/diagnostic_results.py --study development --output runs/development
-python scripts/diagnostic_results.py --study gap --output runs/gap
+python summarize.py --input runs/uniform --output runs/uniform_summary.csv
+python scripts/paper_results.py --study uniform --runs runs/uniform --output runs/my_uniform.json
+python scripts/paper_results.py --study original --runs runs/original --output runs/my_original.json
+python scripts/diagnostic_results.py --study merge --inputs runs --output runs/my_merge --plots
 ```
+
+The last command uses both completed profiles to plot Figs. 4 and S3. These
+commands never fill in missing observations from the reference archive.
+
+## Additional experiments
+
+Use the [study guide](studies.md) to regenerate stopping rules, merge
+trajectories, parameter sensitivity, timing, GAP and the GCN sweep from graph
+data. The [table and figure index](diagnostics.md) maps each study to the paper.
+For the archived measurements, [install the reference files](reference.md)
+and omit `--runs` and `--inputs`.
 
 ## Partition runtime and stability
 
@@ -160,14 +169,15 @@ group. The remaining variance comes from independent noise. Full sharing
 is the default. Setting `--alpha 0` runs USP.
 
 ```bash
-python main.py --dataset cora --method CHROMP --alpha 0.75 --sigma 1.0 --adaptive --device 0
+python main.py --dataset cora --method CHROMP --alpha 0.75 --sigma 1.0 --adaptive --device 0 --output runs/adaptive_example
 python scripts/make_main_grid.py --adaptive --output runs/adaptive_grid.csv
-python scripts/summarize_adaptive.py --input runs --output results/my_adaptive.csv
+python scripts/summarize_adaptive.py --input runs/adaptive --output runs/my_adaptive.csv
+python scripts/paper_results.py --study adaptive --runs runs/adaptive --output runs/my_adaptive.json
 ```
 
 The first command runs one experiment. The second lists the 320 training
-commands for Tables VII and S-IV. The last command summarizes completed
-runs. A dataset mean covers both backbones and five seeds. The development
+commands for Tables VII and S-IV. After running the listed commands, use
+the third for a partial summary and the fourth for a complete comparison. A dataset mean covers both backbones and five seeds. The development
 set consists of Cora, CiteSeer and Computer. The other five graphs form the
 held-out set. A pooled mean appears once all runs in that set are present.
 
@@ -186,7 +196,7 @@ methods. Keep the same device for every method in a block. One command
 for the equal mixture and one for listing all 400 runs are shown below.
 
 ```bash
-python main.py --dataset cora --backbone gcn --method CHROMP --alpha 0.5 --sigma 1 --seed 0 --device 0 --replication
+python main.py --dataset cora --backbone gcn --method CHROMP --alpha 0.5 --sigma 1 --seed 0 --device 0 --replication --output runs/replication_example
 python scripts/make_main_grid.py --replication --output runs/replication_grid.csv
 ```
 
@@ -205,12 +215,12 @@ The first estimate sets the count to one plus the rank with the largest
 adjacent eigenvalue ratio among the first min(127, d // 2) ranks. Both
 estimates use k-means++ with ten starts and random state 17.
 
-For the saved reference results, run the first command below. Run the
+After [installing the archive](reference.md), use the first command for the saved results. Run the
 second only after completing all 400 jobs in your own run directory.
 
 ```bash
 python scripts/paper_results.py --study replication
-python scripts/paper_results.py --study replication --runs runs --output results/my_replication.json
+python scripts/paper_results.py --study replication --runs runs/replication --output runs/my_replication.json
 ```
 
 The second command checks protocol IDs, matching split and pair hashes, and

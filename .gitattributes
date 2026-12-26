@@ -14,15 +14,9 @@ assets/splits/*.npz binary
 
 # The verifier checks these files byte for byte, including line endings.
 assets/manifest.json -text !eol
-configs/chroma.json -text !eol
+configs/chromp.json -text !eol
 configs/main_table.json -text !eol
-results/*_per_seed.csv -text !eol
-
-# Three archived inputs keep their original CRLF bytes and SHA-256 digests.
 configs/original_main_table.json -text !eol whitespace=cr-at-eol
-results/original_controls_per_seed.csv whitespace=cr-at-eol
-results/original_main_table_per_seed.csv whitespace=cr-at-eol
-
-# Reference trials have fixed checksums on every platform.
-results/diagnostics/*.csv text eol=lf
-results/diagnostics/*.csv.gz binary
+configs/gcn_sweep.json -text !eol
+configs/merge_seeds.json -text !eol
+configs/sensitivity.json -text !eol
