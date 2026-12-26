@@ -12,9 +12,10 @@ python scripts/diagnostic_results.py --output runs/diagnostics
 
 Choose a new output directory on each run. Use `--study` to isolate one row
 of the index. Without `--output`, the script prints a summary only. For
-vector plots, install Matplotlib 3.7.2 and its dependencies as in the
-[training environment](../../README.md#install-dependencies), then run
+vector plots, install Matplotlib in a separate environment using the
+[offline instructions](../../README.md#check-results-offline), then run
 `python scripts/diagnostic_results.py --plots --output runs/figures`.
+We tested plotting with Matplotlib 3.7.2 and 3.11.1.
 
 | Study | Paper | Exported CSVs |
 |---|---|---|

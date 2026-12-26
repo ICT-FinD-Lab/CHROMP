@@ -29,13 +29,20 @@ python scripts/diagnostic_results.py --output runs/diagnostics
 | 表 VI 和补充表 S-XI | `--study timing` | 着色后计时、节点顺序稳定性、包含着色的完整计时 |
 | 图 4 和补充图 S3 | `--study merge` | 同一种子下合并前后的差值及其样本标准差 |
 
-例如，`python scripts/diagnostic_results.py --study stopping` 会直接显示停止策略表。装好 Matplotlib 后可用 `python scripts/diagnostic_results.py --plots --output runs/figures` 生成九张矢量图和对应的数据表。
+例如，`python scripts/diagnostic_results.py --study stopping` 会直接显示停止策略表。绘图只需在单独的环境里安装 Matplotlib，不用安装训练库。
+
+```bash
+python -m pip install "matplotlib>=3.7"
+python scripts/diagnostic_results.py --plots --output runs/figures
+```
 
 [图表与数据索引](../results/diagnostics/README.md)列出了文件、单位和统计方式。图 7 和补充图 S1 仅提供这次新增的测量结果，未重新发布会议版的历史对照曲线。复算使用归档记录，不会重新训练模型。
 
 ## 快速开始
 
 ### 安装依赖
+
+以下配置用于复现论文训练环境和运行完整测试。部分旧版依赖已有安全告警。安装前请核对版本，使用隔离环境，只加载来源可信的数据和模型。只核对数字或画图时，使用上面的[离线复算](#离线复算)命令即可。
 
 使用 Python 3.11。克隆后在仓库根目录执行以下命令。
 

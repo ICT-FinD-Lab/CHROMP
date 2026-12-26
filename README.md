@@ -22,8 +22,13 @@ python scripts/diagnostic_results.py --output runs/diagnostics
 
 The last command writes tables and plot coordinates to a **new** directory.
 For the 13 stopping rules alone, run `python scripts/diagnostic_results.py --study stopping`.
-To render all nine plots with Matplotlib installed, use
-`python scripts/diagnostic_results.py --output runs/figures --plots`.
+For the nine vector plots, install Matplotlib in a separate environment.
+The plot exporter needs no training packages.
+
+```bash
+python -m pip install "matplotlib>=3.7"
+python scripts/diagnostic_results.py --output runs/figures --plots
+```
 
 See the [table and figure index](results/diagnostics/README.md) for inputs and units.
 Fig. 7 and Fig. S1 include only the new measurements here. The historical baseline
@@ -33,7 +38,11 @@ To train a model, start with the [two-epoch CPU check](#run-a-cpu-check).
 
 ## Quick start
 
-The installation steps below are for running models and the full test suite.
+The installation below is for model training and the full test suite.
+The pinned training dependencies include older versions with known security
+advisories. Review the pins before installing them, use an isolated environment
+and only load trusted datasets and checkpoints. For the reported numbers
+and plots, use the [offline commands](#check-results-offline) above.
 
 ### Install dependencies
 
