@@ -16,7 +16,8 @@ file has `train`, `valid`, and `test` arrays. The runner checks for conflicting
 split files before copying them into the data directory.
 
 `manifest.json` records SHA-256 checksums for these inputs, the experiment
-configurations, and the per-seed reference results:
+configurations, the per-seed reference results, and the [diagnostic measurements](../results/diagnostics/README.md).
+Compressed inputs are checked before decompression.
 
 ```bash
 python scripts/verify_data.py

@@ -18,6 +18,7 @@ All paths below are relative to the repository root directory.
 | Run logging and evaluation dispatch | `scripts/run_entry.py` |
 | Validation pairs, embedding diagnostics, and checkpoint export | `diagnostics/` |
 | Independent Table S-V evaluation | `diagnostics/replication.py` |
+| Offline diagnostics | [Table and figure index](../results/diagnostics/README.md), `scripts/diagnostic_results.py`, `scripts/plot_diagnostics.py` |
 | Result aggregation | `summarize.py`, `scripts/summarize_adaptive.py`, `scripts/paper_results.py` |
 
 Start experiments with `python main.py` from the repository root. It loads the configuration,

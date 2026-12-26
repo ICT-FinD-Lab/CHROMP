@@ -2,17 +2,38 @@
 
 *Coloring-based Graph Reconstruction Defense with Organized Merging of Perturbation*
 
-[中文说明](docs/README_CN.md) · [Quick start](#quick-start) · [Experiment settings](docs/experiments.md) · [Reference results](results/README.md)
+[中文说明](docs/README_CN.md) · [Check the results](#check-results-offline) · [Training](#quick-start) · [Experiments](docs/experiments.md) · [Attribution](NOTICE.md)
 
 **CHROMP** protects graph structure against reconstruction from node embedding similarities.
 It colors the graph to group nonadjacent nodes, then merges groups under size and
 edge-conflict constraints. Nodes in each group share a Gaussian noise vector.
 
-To try it, start with the [two-epoch Cora example on CPU](#run-a-cpu-check).
-The [reproduction section](#reproduce-the-experiments) shows how to run CHROMP,
-GRASP, and the independent-noise baseline.
+## Check results offline
+
+From the repository root, run the following with Python 3.11 or later.
+These checks use only the standard library and the measurements in this checkout.
+No graph downloads, training or GPU are needed.
+
+```bash
+python scripts/verify_data.py
+python scripts/paper_results.py
+python scripts/diagnostic_results.py --output runs/diagnostics
+```
+
+The last command writes tables and plot coordinates to a **new** directory.
+For the 13 stopping rules alone, run `python scripts/diagnostic_results.py --study stopping`.
+To render all nine plots with Matplotlib installed, use
+`python scripts/diagnostic_results.py --output runs/figures --plots`.
+
+See the [table and figure index](results/diagnostics/README.md) for inputs and units.
+Fig. 7 and Fig. S1 include only the new measurements here. The historical baseline
+curves are not redistributed. See [sources and reuse](NOTICE.md) for scope.
+
+To train a model, start with the [two-epoch CPU check](#run-a-cpu-check).
 
 ## Quick start
+
+The installation steps below are for running models and the full test suite.
 
 ### Install dependencies
 
@@ -54,11 +75,9 @@ python main.py --dataset cora --method CHROMP --device cpu --smoke
 
 ### Check the paper numbers without training
 
-With Python 3.11+, these commands read only the files in this checkout.
-No graph download or GPU is needed.
+Use `--output` for a full-precision JSON report. Choose an unused output filename.
 
 ```bash
-python scripts/verify_data.py
 python scripts/paper_results.py --output results/my_comparisons.json
 ```
 
@@ -71,6 +90,8 @@ python scripts/paper_results.py --output results/my_comparisons.json
 
 All differences use the underlying observations before rounding. The
 [reference files](results/README.md) give the units, overlaps and comparison groups.
+The [diagnostic studies](results/diagnostics/README.md) cover ablations, stopping,
+parameter sensitivity, GAP, inference from embeddings and partition construction.
 
 ### Cora
 
@@ -150,4 +171,5 @@ CHROMP builds on [GRASP (Guo et al., KDD 2025)](https://doi.org/10.1145/3711896.
 and its [original implementation](https://github.com/ZhiyuZone/GRASP). The code
 uses [PyTorch](https://pytorch.org/), [PyTorch Geometric](https://pyg.org/),
 [OGB](https://ogb.stanford.edu/), and [NetworkX](https://networkx.org/).
-The training logger is adapted from the [OGB repository](https://github.com/snap-stanford/ogb).
+The training logger and parts of the data utilities adapt [OGB](https://github.com/snap-stanford/ogb).
+See [attribution and reuse](NOTICE.md) for third-party notices. This version has no repository-wide license.

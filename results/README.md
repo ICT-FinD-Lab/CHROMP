@@ -14,6 +14,15 @@ backbone/noise settings before and after merging, per-graph adaptive scores
 and aggregate Table S-V results. Select one part with `--study uniform`,
 `--study original`, `--study adaptive` or `--study replication`.
 
+## Diagnostic studies
+
+The [diagnostic guide](diagnostics/README.md) covers Tables V, VI, S-III,
+S-VI and S-XI, and the new measurements in Figs. 4–9 and S1–S3.
+Run `python scripts/diagnostic_results.py --output runs/diagnostics`
+to export the tables and figure data to a new directory.
+The original CSVs below are unchanged. Fixed-embedding draws are separate
+from the training seeds in those files.
+
 ## All-pairs evaluation
 
 | Uniform layer normalization | Original normalization | Rows per file | Measurements |
